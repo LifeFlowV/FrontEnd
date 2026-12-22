@@ -21,6 +21,7 @@ import { eventService, taskService } from '../services/agendaService';
 import { calendarStatusLabel, eventStatusLabels, itemTypeLabels, type AgendaEvent, type CalendarItem, type CalendarItemType, type EventInput, type EventStatus, type Scope, type Task, type TaskInput } from '../types/agenda';
 import { errorMessage } from '../utils/forms';
 import { formatBRL, formatDate, toISODate } from '../utils/format';
+import { planLink } from '../utils/eventPlan';
 
 const TYPE_COLORS: Record<CalendarItemType, string> = {
   TASK: '#4B3FD4', EVENT: '#0F6E8C', BILL: '#B4410B', RECURRING_BILL: '#8F5B00', DEBT_INSTALLMENT: '#B4234A', INVOICE_DUE: '#475569',
@@ -231,7 +232,7 @@ export function CalendarPage() {
               ))}
               {item.type === 'BILL' && <button className="btn btn-primary" onClick={() => void run(() => tx.settle.mutateAsync({ id: item.sourceId, date: null }), 'Liquidada.').then(() => setDlg(null))}>Liquidar hoje</button>}
               {item.type === 'RECURRING_BILL' && !item.done && <button className="btn btn-primary" onClick={() => void run(() => m.settleRecurring.mutateAsync({ id: item.sourceId, occurrence: item.date, settledDate: null }), 'Ocorrência liquidada.').then(() => setDlg(null))}>Liquidar ocorrência</button>}
-              {item.type === 'EVENT' && !item.recurring && <button className="btn btn-primary" onClick={() => { setDlg(null); navigate(`/agenda/custos?evento=${item.sourceId}`); }}>Custos e reserva</button>}
+              {item.type === 'EVENT' && <button className="btn btn-primary" onClick={() => { setDlg(null); navigate(planLink(item.sourceId, item.occurrenceDate)); }}>Custos e reserva</button>}
               {ROUTES[item.type] && <button className="btn" onClick={() => { setDlg(null); navigate(ROUTES[item.type]!); }}>Abrir no módulo</button>}
               {item.editable && <button className="btn" onClick={() => { setDlg(null); void openEdit(item); }}>Editar</button>}
               {item.editable && <button className="btn" onClick={() => void askDelete(item)}>Excluir</button>}

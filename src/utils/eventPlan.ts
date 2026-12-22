@@ -12,6 +12,10 @@ export function groupCostItems(items: CostItem[]): { single: CostItem[]; groups:
   return { single, groups: [...groups].map(([name, list]) => ({ name, items: list })) };
 }
 
+/** Endereço do planejamento; em evento que se repete, leva a data junto. */
+export const planLink = (eventId: string, occurrence: string | null) =>
+  `/agenda/custos?evento=${eventId}${occurrence ? `&data=${occurrence}` : ''}`;
+
 export function daysLabel(days: number): string {
   if (days === 0) return 'é hoje';
   if (days === 1) return 'é amanhã';
