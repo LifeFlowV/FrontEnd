@@ -54,8 +54,8 @@ export function RecentImports({ onUndone }: { onUndone: () => void }) {
         onCancel={() => setSelected(undefined)} onConfirm={() => selected && undo.mutate(selected.id)}
         message={selected && (
           <>
-            <p>Em <strong>{selected.accountName}</strong>: {undoText(selected.toRemove, selected.toReopen)}. O saldo da conta é recalculado.</p>
-            {selected.settled > selected.toReopen && <p className="small">Pagamento de conta recorrente feito pela importação é apagado, e a conta volta a ficar em aberto.</p>}
+            <p>Em <strong>{selected.accountName}</strong>: {undoText(selected.toRemove, selected.toReopen)}. O saldo da conta é recalculado e nada é apagado: os lançamentos ficam no histórico como estornados.</p>
+            {selected.settled > selected.toReopen && <p className="small">Pagamento de conta recorrente feito pela importação é estornado, e a conta volta a ficar em aberto.</p>}
             {selected.changed.length > 0 && (
               <>
                 <p>Foram alterados depois da importação e <strong>ficam como estão</strong>:</p>

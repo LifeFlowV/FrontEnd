@@ -44,7 +44,7 @@ export function TransactionForm({ initial, defaultType = 'EXPENSE', onSubmit, on
       description: initial?.description ?? '',
       amount: initial ? formatDecimal(initial.amount) : '',
       competenceDate: initial?.competenceDate ?? todayISO(),
-      settled: initial ? initial.status === 'SETTLED' : false,
+      settled: initial ? initial.status === 'SETTLED' : true,
       settledDate: initial?.settledDate ?? todayISO(),
       dueDate: initial?.dueDate ?? initial?.competenceDate ?? todayISO(),
       accountId: initial?.accountId ?? lookups.accounts[0]?.id ?? '',

@@ -56,6 +56,7 @@ test('lançar uma despesa', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Nova transação' });
   await dialog.getByLabel('Descrição').fill('Mercado do teste');
   await dialog.getByLabel('Valor (R$)').fill('45,90');
+  await expect(dialog.getByRole('radio', { name: 'Já paguei' })).toBeChecked();
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('row', { name: /Mercado do teste/ })).toContainText('45,90');
@@ -129,5 +130,8 @@ test('importar um extrato e desfazer', async ({ page }) => {
   await page.getByRole('button', { name: /Desfazer a importação/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Desfazer importação' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect.poll(count).toBe(0);
+  // nada é apagado: cada lançamento fica estornado, com a contrapartida
+  await expect.poll(count).toBe(4);
+  const { content } = await api<{ content: { reversed: boolean; reversalOfId: string | null }[] }>(page, 'GET', '/transactions?size=20');
+  expect(content.filter((t) => t.reversed || t.reversalOfId)).toHaveLength(4);
 });

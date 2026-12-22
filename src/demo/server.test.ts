@@ -77,5 +77,9 @@ describe('servidor de demonstração', () => {
     expect(preview.lines[0].status).toBe('IMPORTED');
     await expect(call(`/imports/${done.importId}/undo`, 'POST')).resolves.toEqual({ removed: 1, reopened: 0, kept: 0 });
     await expect(call('/imports')).resolves.toEqual([]);
+    const { content } = await call('/transactions?q=Linha do extrato');
+    expect(content.map((x: any) => [x.type, x.reversed, !!x.reversalOfId]).sort()).toEqual([['EXPENSE', true, false], ['INCOME', false, true]]);
+    const again = await call('/imports/preview', 'POST', { accountId: account.id, lines: [line] });
+    expect(again.lines[0].status).toBe('NEW');
   });
 });
