@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { DateDialog } from '../components/DateDialog';
 import { Field, SelectField } from '../components/Field';
+import { FilterPanel } from '../components/FilterPanel';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
 import { RecurringPanel } from '../features/agenda/RecurringPanel';
 import { TransactionForm } from '../features/transactions/TransactionForm';
@@ -17,7 +18,7 @@ import { useToast } from '../hooks/useToast';
 import { transactionService } from '../services/transactionService';
 import type { Transaction, TransactionFilters, TransactionInput, TransactionStatus, TransactionType } from '../types/transaction';
 import { errorMessage } from '../utils/forms';
-import { formatBRL, formatDate, monthRange } from '../utils/format';
+import { formatBRL, formatDate, monthRange, plural } from '../utils/format';
 import { serializeCsv } from '../utils/csv';
 
 type Dialogs =
@@ -27,6 +28,8 @@ type Dialogs =
   | null;
 
 const statusLabel: Record<TransactionStatus, string> = { PLANNED: 'Planejada', SETTLED: 'Liquidada', CANCELED: 'Cancelada' };
+/** Na tela, "liquidada" vira a palavra que a pessoa usa. O CSV mantém o termo original. */
+const statusText = (t: Transaction) => (t.status === 'SETTLED' ? (isCredit(t.type) ? 'Recebida' : 'Paga') : statusLabel[t.status]);
 const typeLabel: Record<TransactionType, string> = { INCOME: 'Receita', EXPENSE: 'Despesa', TRANSFER_IN: 'Transferência recebida', TRANSFER_OUT: 'Transferência enviada' };
 const isCredit = (t: TransactionType) => t === 'INCOME' || t === 'TRANSFER_IN';
 
@@ -110,7 +113,7 @@ export function TransactionsPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast.success(`${transactions.length} transações exportadas.`);
+      toast.success(`${plural(transactions.length, 'transação exportada', 'transações exportadas')}.`);
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -126,7 +129,7 @@ export function TransactionsPage() {
       <header className="page-header page-header-row">
         <div>
           <h1>Transações</h1>
-          <p className="muted">Receitas, despesas e transferências. Só as liquidadas alteram o saldo das contas.</p>
+          <p className="muted">O saldo das contas muda quando a transação é marcada como paga ou recebida.</p>
         </div>
         <div className="toolbar">
           <button className="btn" onClick={() => void exportTransactions()} disabled={exporting} title="Exporta todas as transações que correspondem aos filtros atuais"><Download size={16} aria-hidden="true" /> {exporting ? 'Exportando…' : 'Exportar CSV'}</button>
@@ -135,13 +138,13 @@ export function TransactionsPage() {
         </div>
       </header>
 
-      <section className="summary-grid" aria-label="Totais do filtro atual">
-        <div className="card stat"><span className="muted small">Receitas liquidadas</span><strong className="pos">{formatBRL(summary.data?.income ?? 0)}</strong><span className="small muted">Previstas: {formatBRL(summary.data?.plannedIncome ?? 0)}</span></div>
-        <div className="card stat"><span className="muted small">Despesas liquidadas</span><strong className="neg">{formatBRL(summary.data?.expense ?? 0)}</strong><span className="small muted">Previstas: {formatBRL(summary.data?.plannedExpense ?? 0)}</span></div>
-        <div className="card stat"><span className="muted small">Resultado</span><strong className={(summary.data?.result ?? 0) < 0 ? 'neg' : 'pos'}>{formatBRL(summary.data?.result ?? 0)}</strong><span className="small muted">{summary.data?.count ?? 0} transações no filtro</span></div>
+      <section className="summary-grid summary-month" aria-label="Totais do filtro atual">
+        <div className="card stat"><span className="muted small">Recebido</span><strong className="pos">{formatBRL(summary.data?.income ?? 0)}</strong><span className="small muted">Previstas: {formatBRL(summary.data?.plannedIncome ?? 0)}</span></div>
+        <div className="card stat"><span className="muted small">Pago</span><strong className="neg">{formatBRL(summary.data?.expense ?? 0)}</strong><span className="small muted">Previstas: {formatBRL(summary.data?.plannedExpense ?? 0)}</span></div>
+        <div className="card stat"><span className="muted small">Resultado</span><strong className={(summary.data?.result ?? 0) < 0 ? 'neg' : 'pos'}>{formatBRL(summary.data?.result ?? 0)}</strong><span className="small muted">{plural(summary.data?.count ?? 0, 'transação', 'transações')} no filtro</span></div>
       </section>
 
-      <section className="card filters" aria-label="Filtros">
+      <FilterPanel label="Filtros" activeCount={[accountId, categoryId, methodId, status, type, search].filter(Boolean).length}>
         <Field label="De" type="date" value={from} onChange={(e) => resetPage(setFrom)(e.target.value)} />
         <Field label="Até" type="date" value={to} onChange={(e) => resetPage(setTo)(e.target.value)} />
         <SelectField label="Conta" value={accountId} onChange={(e) => resetPage(setAccountId)(e.target.value)} options={[{ value: '', label: 'Todas' }, ...lookups.accounts.map((a) => ({ value: a.id, label: a.name }))]} />
@@ -150,7 +153,7 @@ export function TransactionsPage() {
         <SelectField label="Status" value={status} onChange={(e) => resetPage(setStatus)(e.target.value)} options={[{ value: '', label: 'Todos' }, { value: 'PLANNED', label: 'Planejadas' }, { value: 'SETTLED', label: 'Liquidadas' }, { value: 'CANCELED', label: 'Canceladas' }]} />
         <SelectField label="Tipo" value={type} onChange={(e) => resetPage(setType)(e.target.value)} options={[{ value: '', label: 'Todos' }, { value: 'INCOME', label: 'Receitas' }, { value: 'EXPENSE', label: 'Despesas' }, { value: 'TRANSFER_OUT', label: 'Transferências (saídas)' }, { value: 'TRANSFER_IN', label: 'Transferências (entradas)' }]} />
         <Field label="Buscar na descrição" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} placeholder="Ex.: mercado" />
-      </section>
+      </FilterPanel>
 
       {list.isLoading ? (
         <InlineLoading label="Carregando transações…" />
@@ -166,7 +169,7 @@ export function TransactionsPage() {
       ) : (
         <div className="card table-card">
           <div className="table-scroll">
-            <table className="table">
+            <table className="table table-stack">
               <caption className="sr-only">Lista de transações</caption>
               <thead>
                 <tr>
@@ -186,8 +189,8 @@ export function TransactionsPage() {
                   const dim = t.status === 'CANCELED' || t.reversed;
                   return (
                     <tr key={t.id} className={dim ? 'is-archived' : undefined}>
-                      <td>{formatDate(t.competenceDate)}</td>
-                      <td>
+                      <td className="c-date">{formatDate(t.competenceDate)}</td>
+                      <td className="c-desc">
                         <div className="cell-main">{t.description}</div>
                         <div className="cell-flags">
                           {t.type.startsWith('TRANSFER') && <span className="chip"><ArrowLeftRight size={12} aria-hidden="true" /> Transferência</span>}
@@ -197,14 +200,14 @@ export function TransactionsPage() {
                           {t.overdue && <span className="chip chip-expense"><AlertTriangle size={12} aria-hidden="true" /> Atrasada</span>}
                         </div>
                       </td>
-                      <td>{t.categoryId ? lookups.categoryNames.get(t.categoryId) ?? '—' : '—'}</td>
-                      <td>{accountName(t.accountId)}</td>
-                      <td>{methodName(t.paymentMethodId)}</td>
-                      <td><span className="chip">{t.status === 'SETTLED' ? <CheckCircle2 size={12} aria-hidden="true" /> : t.status === 'CANCELED' ? <Ban size={12} aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />} {statusLabel[t.status]}</span></td>
-                      <td className={`num ${credit ? 'pos' : 'neg'}`}>
+                      <td className="c-category">{t.categoryId ? lookups.categoryNames.get(t.categoryId) ?? '—' : 'Sem categoria'}</td>
+                      <td className="c-account">{accountName(t.accountId)}</td>
+                      <td className="c-method">{methodName(t.paymentMethodId)}</td>
+                      <td className="c-status"><span className={`chip${t.status === 'SETTLED' ? ' chip-income' : ''}`}>{t.status === 'SETTLED' ? <CheckCircle2 size={12} aria-hidden="true" /> : t.status === 'CANCELED' ? <Ban size={12} aria-hidden="true" /> : <Clock size={12} aria-hidden="true" />} {statusText(t)}</span></td>
+                      <td className={`num c-amount ${credit ? 'pos' : 'neg'}`}>
                         <span className="amt">{credit ? <ArrowDownLeft size={14} aria-hidden="true" /> : <ArrowUpRight size={14} aria-hidden="true" />}{credit ? '+' : '−'} {formatBRL(t.amount)}</span>
                       </td>
-                      <td>
+                      <td className="c-actions">
                         <div className="row-actions">
                           {t.editable && <button className="icon-btn" aria-label={`Editar ${t.description}`} title="Editar" onClick={() => setDialog({ kind: 'form', tx: t })}><Pencil size={16} /></button>}
                           {t.editable && t.status === 'PLANNED' && <button className="icon-btn" aria-label={`Liquidar ${t.description}`} title="Marcar como paga/recebida" onClick={() => setDialog({ kind: 'settle', tx: t })}><CheckCircle2 size={16} /></button>}

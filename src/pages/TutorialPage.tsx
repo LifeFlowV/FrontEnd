@@ -35,7 +35,7 @@ const chapters = [
   {
     title: '6. Revise relatórios e configurações',
     text: 'O painel mostra um resumo do período. Relatórios ajudam a comparar receitas e despesas, identificar gastos por categoria e acompanhar obrigações e produtividade. Em Configurações, revise os dados da conta e as opções disponíveis.',
-    links: [{ label: 'Visão geral', to: '/' }, { label: 'Relatórios', to: '/relatorios' }, { label: 'Configurações', to: '/configuracoes' }],
+    links: [{ label: 'Início', to: '/' }, { label: 'Relatórios', to: '/relatorios' }, { label: 'Configurações', to: '/configuracoes' }],
     tips: ['Compare valores planejados e realizados.', 'Filtre os relatórios por período para investigar mudanças.', 'Mantenha seus dados de acesso atualizados.'],
   },
 ];

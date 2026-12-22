@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
 import { Field, SelectField } from '../components/Field';
+import { MonthSwitcher } from '../components/MonthSwitcher';
 import { categoryOptions } from '../hooks/useLookups';
 import { useBudgetMutations, useBudgets, useCategoryTree } from '../hooks/useResources';
 import { useToast } from '../hooks/useToast';
@@ -39,8 +40,8 @@ export function BudgetsPage() {
 
   return <>
     <header className="page-header page-header-row">
-      <div><h1>Orçamentos mensais</h1><p className="muted">Defina limites por categoria. Despesas liquidadas e parcelas de cartão entram no mês em que foram pagas ou vencem.</p></div>
-      <Field label="Mês" type="month" value={month} onChange={(event) => event.target.value && setMonth(event.target.value)} />
+      <div><h1>Orçamentos mensais</h1><p className="muted">Um limite por categoria. Contam as despesas pagas e as parcelas do cartão que vencem no mês.</p></div>
+      <MonthSwitcher month={month} onChange={setMonth} />
     </header>
 
     <form className="card budget-form" onSubmit={(event) => void save(event)}>

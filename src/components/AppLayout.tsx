@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { mainNav } from '../routes/modules';
+import { Plus } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { QuickAdd } from '../features/quickAdd/QuickAdd';
+import { mainNav, modules, type NavEntry } from '../routes/modules';
 import { useAuth } from '../hooks/useAuth';
 import { Dialog } from './Dialog';
 import { Logo } from './Logo';
-import { NavGroup } from './NavGroup';
 import { ProfileMenu } from './ProfileMenu';
 
 export function AppLayout() {
@@ -17,7 +18,7 @@ export function AppLayout() {
   const tutorialKey = user ? `lifeflow:tutorial-completed:${user.id}` : undefined;
   const navState = location.state as { startTutorial?: boolean; forceTutorial?: boolean } | null;
   const tour = [
-    { title: 'Visão geral', text: 'Acompanhe o saldo, as entradas e saídas do mês e os próximos compromissos. Use este painel como ponto de partida para revisar sua vida financeira.', to: '/' },
+    { title: 'Início', text: 'Veja quanto está livre até o fim do mês, o que vence nos próximos dias e como anda o mês. O botão Novo registra qualquer coisa de qualquer tela.', to: '/' },
     { title: 'Prepare suas finanças', text: 'Cadastre suas contas, formas de pagamento, categorias e etiquetas. Isso mantém os lançamentos organizados e facilita os filtros e relatórios.', to: '/financas/contas' },
     { title: 'Registre movimentações', text: 'Lance receitas e despesas como planejadas ou efetivadas. Use transferências para mover dinheiro entre suas próprias contas.', to: '/financas/transacoes' },
     { title: 'Acompanhe cartões e dívidas', text: 'Cadastre cartões e compras parceladas para acompanhar faturas e limite. Registre dívidas para ver parcelas, juros, pagamentos parciais e saldo restante.', to: '/financas/cartoes' },
@@ -36,39 +37,63 @@ export function AppLayout() {
     if (tutorialKey) localStorage.setItem(tutorialKey, 'true');
   };
   useEffect(() => { document.getElementById('conteudo')?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [pathname]);
+  const [adding, setAdding] = useState(false);
+  useEffect(() => { setAdding(false); }, [pathname]);
+  const here = modules.find((m) => pathname === `/${m.path}`);
+  useEffect(() => {
+    const title = pathname === '/' ? 'Início' : pathname === '/tutorial' ? 'Tutorial' : here?.label;
+    document.title = title ? `${title} · LifeFlow` : 'LifeFlow';
+    return () => { document.title = 'LifeFlow'; };
+  }, [pathname, here]);
+  const section = mainNav.find((e): e is Extract<NavEntry, { kind: 'group' }> => e.kind === 'group' && e.items.some((i) => pathname.startsWith(`/${i.path}`)));
+  const [home, finance, agenda, reports] = mainNav;
   return (
     <div className="shell">
       <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
 
-      <header className="topbar">
-        <div className="topbar-inner">
-          <NavLink to="/" className="brand" aria-label="LifeFlow, ir para a Visão geral">
-            <Logo size={30} /> <span>LifeFlow</span>
-          </NavLink>
+      {/* Computador: menu lateral */}
+      <aside className="sidebar">
+        <NavLink to="/" className="brand" aria-label="LifeFlow, ir para o Início"><Logo size={30} /> <span>LifeFlow</span></NavLink>
+        <button type="button" className="btn btn-primary new-btn" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" /> Novo</button>
+        <nav className="sidenav" aria-label="Principal">
+          {mainNav.map((entry) => entry.kind === 'group' ? (
+            <div key={entry.key} className="side-group" role="group" aria-label={entry.label}>
+              <p aria-hidden="true">{entry.label}</p>
+              {entry.items.map(({ key, path, label, icon: Icon }) => (
+                <NavLink key={key} to={`/${path}`} className="side-link"><Icon size={18} aria-hidden="true" /> {label}</NavLink>
+              ))}
+            </div>
+          ) : (
+            <NavLink key={entry.key} to={entry.to} end={entry.end} className="side-link"><entry.icon size={18} aria-hidden="true" /> {entry.label}</NavLink>
+          ))}
+        </nav>
+        <ProfileMenu />
+      </aside>
 
-          <nav className="mainnav" aria-label="Principal">
-            <ul>
-              {mainNav.map((entry) =>
-                entry.kind === 'group' ? (
-                  <NavGroup key={entry.key} group={entry} />
-                ) : (
-                  <li key={entry.key} className="nav-item">
-                    <NavLink to={entry.to} end={entry.end} className="nav-link">
-                      <entry.icon size={18} aria-hidden="true" /> <span>{entry.label}</span>
-                    </NavLink>
-                  </li>
-                ),
-              )}
-            </ul>
-          </nav>
-
+      <div className="main-col">
+        {/* Celular: marca e perfil no topo; atalhos da seção logo abaixo */}
+        <header className="topbar">
+          <NavLink to="/" className="brand" aria-label="LifeFlow, ir para o Início"><Logo size={28} /> <span>LifeFlow</span></NavLink>
           <ProfileMenu />
-        </div>
-      </header>
+        </header>
+        {section && (
+          <nav className="subnav" aria-label={section.label}>
+            {section.items.map(({ key, path, label }) => <NavLink key={key} to={`/${path}`}>{label}</NavLink>)}
+          </nav>
+        )}
+        <main id="conteudo" className="content" tabIndex={-1}>
+          <Outlet />
+        </main>
+      </div>
 
-      <main id="conteudo" className="content" tabIndex={-1}>
-        <Outlet />
-      </main>
+      {/* Celular: barra inferior */}
+      <nav className="tabbar" aria-label="Principal no celular">
+        {[home, finance].map((e) => <Tab key={e.key} entry={e} pathname={pathname} />)}
+        <button type="button" className="tab-add" aria-label="Novo registro" onClick={() => setAdding(true)}><span aria-hidden="true"><Plus size={24} /></span></button>
+        {[agenda, reports].map((e) => <Tab key={e.key} entry={e} pathname={pathname} />)}
+      </nav>
+
+      <QuickAdd open={adding} onClose={() => setAdding(false)} />
       <Dialog open={tutorialOpen} onClose={closeTutorial} title="Primeiros passos no LifeFlow">
         <div className="tutorial-progress" aria-label={`Passo ${tutorialStep + 1} de ${tour.length}`}>
           <span style={{ width: `${((tutorialStep + 1) / tour.length) * 100}%` }} />
@@ -90,5 +115,16 @@ export function AppLayout() {
         </div>
       </Dialog>
     </div>
+  );
+}
+
+function Tab({ entry, pathname }: { entry: NavEntry; pathname: string }) {
+  const Icon = entry.icon;
+  const to = entry.kind === 'group' ? `/${entry.items[0].path}` : entry.to;
+  const active = entry.kind === 'group' ? entry.items.some((i) => pathname.startsWith(`/${i.path}`)) : entry.to === '/' ? pathname === '/' : pathname.startsWith(entry.to);
+  return (
+    <Link to={to} className="tab-link" aria-current={active ? 'page' : undefined}>
+      <Icon size={20} aria-hidden="true" /> <span>{entry.label}</span>
+    </Link>
   );
 }

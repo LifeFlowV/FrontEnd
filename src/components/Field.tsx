@@ -1,4 +1,5 @@
-import { forwardRef, useId, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { forwardRef, useId, useState, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -14,12 +15,22 @@ function Message({ id, error, hint }: { id: string; error?: string; hint?: strin
 
 const describedBy = (id: string, error?: string, hint?: string) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
 
-export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field({ label, error, hint, ...props }, ref) {
+export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field({ label, error, hint, type, ...props }, ref) {
   const id = useId();
+  const [reveal, setReveal] = useState(false);
+  const isPassword = type === 'password';
+  const input = <input id={id} ref={ref} type={isPassword && reveal ? 'text' : type} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, error, hint)} {...props} />;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} ref={ref} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, error, hint)} {...props} />
+      {isPassword ? (
+        <div className="password">
+          {input}
+          <button type="button" className="icon-btn" aria-pressed={reveal} aria-controls={id} aria-label="Mostrar caracteres" title={reveal ? 'Ocultar' : 'Mostrar'} onClick={() => setReveal((v) => !v)}>
+            {reveal ? <EyeOff size={17} /> : <Eye size={17} />}
+          </button>
+        </div>
+      ) : input}
       <Message id={id} error={error} hint={hint} />
     </div>
   );

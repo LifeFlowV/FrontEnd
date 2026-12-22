@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Field, SelectField } from '../components/Field';
 import { InlineError, InlineLoading } from '../components/ScreenMessage';
-import { ChartCard, HorizontalBars, IncomeExpenseChart, LineSeries, PieByName, SingleBars, StackedObligations, monthLabel } from '../features/charts/Charts';
+import { COLORS, ChartCard, HorizontalBars, IncomeExpenseChart, LineSeries, PieByName, SingleBars, StackedObligations, monthLabel } from '../features/charts/Charts';
 import { categoryOptions, useLookups } from '../hooks/useLookups';
 import { useBalanceHistory, useFinancialReport, useObligations, useProductivity } from '../hooks/useResources';
 import { formatBRL, toISODate } from '../utils/format';
@@ -75,10 +75,10 @@ function FinancialTab() {
             {rolled.length === 0 ? <p className="muted">Sem despesas no período.</p> : (
               <div className="table-scroll"><table className="table table-compact"><caption className="sr-only">Gastos por categoria</caption>
                 <thead><tr><th scope="col">Categoria</th><th scope="col" className="num">Valor</th><th scope="col" className="num">% das despesas</th></tr></thead>
-                <tbody>{rolled.map((g) => (<>
-                  <tr key={g.name}><td><strong>{g.name}</strong></td><td className="num">{formatBRL(g.amount)}</td><td className="num">{r.totalExpense ? ((g.amount / r.totalExpense) * 100).toFixed(1) : '0'}%</td></tr>
+                <tbody>{rolled.map((g) => (<Fragment key={g.name}>
+                  <tr><td><strong>{g.name}</strong></td><td className="num">{formatBRL(g.amount)}</td><td className="num">{r.totalExpense ? ((g.amount / r.totalExpense) * 100).toFixed(1) : '0'}%</td></tr>
                   {g.children.map((c) => <tr key={`${g.name}-${c.name}`}><td className="indent">{c.name}</td><td className="num">{formatBRL(c.amount)}</td><td className="num muted">{r.totalExpense ? ((c.amount / r.totalExpense) * 100).toFixed(1) : '0'}%</td></tr>)}
-                </>))}</tbody></table></div>)}
+                </Fragment>))}</tbody></table></div>)}
           </section>
         </>
       )}
@@ -98,7 +98,7 @@ function ObligationsTab() {
       <div className="chart-grid">
         <ChartCard title="Obrigações futuras por mês" columns={['Mês', 'Dívidas', 'Faturas', 'Recorrentes', 'Outras', 'Total']} rows={r.future.map((m) => [monthLabel(m.month), formatBRL(m.debts), formatBRL(m.cards), formatBRL(m.recurring), formatBRL(m.other), formatBRL(m.total)])}><StackedObligations data={r.future} /></ChartCard>
         <ChartCard title="Valores pagos por mês (dívidas e faturas)" columns={['Mês', 'Pago']} rows={r.paidByMonth.map((p) => [monthLabel(p.month), formatBRL(p.value)])}><SingleBars data={r.paidByMonth} name="Pago" /></ChartCard>
-        <ChartCard title="Dívidas restantes ao longo do tempo" columns={['Mês', 'Saldo devedor']} rows={r.debtsRemainingHistory.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={r.debtsRemainingHistory.every((p) => p.value === 0)}><LineSeries data={r.debtsRemainingHistory} name="Saldo devedor" color="#B4234A" /></ChartCard>
+        <ChartCard title="Dívidas restantes ao longo do tempo" columns={['Mês', 'Saldo devedor']} rows={r.debtsRemainingHistory.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={r.debtsRemainingHistory.every((p) => p.value === 0)}><LineSeries data={r.debtsRemainingHistory} name="Saldo devedor" color={COLORS.rose} /></ChartCard>
       </div>
     </>
   );

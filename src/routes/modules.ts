@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, BarChart3, BookOpen, Calculator, CalendarDays, CreditCard, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
+  ArrowLeftRight, BarChart3, Calculator, CalendarDays, CreditCard, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -77,13 +77,12 @@ export type NavEntry =
   | { kind: 'link'; key: string; label: string; icon: LucideIcon; to: string; end?: boolean }
   | { kind: 'group'; key: string; label: string; icon: LucideIcon; items: ModuleDef[] };
 
-/** Navegação principal: 4 entradas. Categorias e Configurações ficam no menu do perfil. */
+/** Navegação principal. No computador vira o menu lateral; no celular, a barra inferior. Categorias, Configurações e Tutorial ficam no menu do perfil. */
 export const mainNav: NavEntry[] = [
-  { kind: 'link', key: 'visao-geral', label: 'Visão geral', icon: LayoutDashboard, to: '/', end: true },
+  { kind: 'link', key: 'inicio', label: 'Início', icon: LayoutDashboard, to: '/', end: true },
   { kind: 'group', key: 'financas', label: 'Finanças', icon: Wallet, items: ['transacoes', 'contas', 'cartoes', 'dividas', 'orcamentos'].map(byKey) },
   { kind: 'group', key: 'agenda', label: 'Agenda', icon: CalendarDays, items: ['calendario', 'tarefas', 'custos'].map(byKey) },
   { kind: 'link', key: 'relatorios', label: 'Relatórios', icon: BarChart3, to: `/${byKey('relatorios').path}` },
-  { kind: 'link', key: 'tutorial', label: 'Tutorial', icon: BookOpen, to: '/tutorial' },
 ];
 
 export const profileModules: ModuleDef[] = ['categorias', 'configuracoes'].map(byKey);

@@ -9,6 +9,7 @@ import { AlertTriangle, CheckSquare, Square } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
+import { FilterPanel } from '../components/FilterPanel';
 import { SelectField } from '../components/Field';
 import { InlineError } from '../components/ScreenMessage';
 import { EventForm, TaskForm } from '../features/agenda/AgendaForms';
@@ -41,6 +42,8 @@ type Dlg =
 export function CalendarPage() {
   const navigate = useNavigate();
   const calendarRef = useRef<FullCalendar>(null);
+  // No celular a semana em sete colunas não cabe: abre na lista.
+  const [narrow] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
   const [types, setTypes] = useState<CalendarItemType[]>(ALL_TYPES);
   const [categoryId, setCategoryId] = useState('');
@@ -62,7 +65,7 @@ export function CalendarPage() {
     return {
       id: i.id, title: i.title, allDay,
       start: allDay ? i.date : `${i.date}T${i.startTime}`, end: allDay || !i.endTime ? undefined : `${i.date}T${i.endTime}`,
-      editable: i.editable, backgroundColor: color, borderColor: i.conflict ? '#14202B' : color, extendedProps: { item: i },
+      editable: i.editable, backgroundColor: color, borderColor: color, extendedProps: { item: i },
       classNames: [i.done ? 'fc-done' : '', i.conflict ? 'fc-conflict' : ''].filter(Boolean),
     };
   }), [items]);
@@ -166,18 +169,18 @@ export function CalendarPage() {
 
   return (
     <>
-      <header className="page-header"><h1>Calendário</h1><p className="muted">Tarefas, eventos e vencimentos financeiros em um só lugar. Arraste para mover, puxe a borda para mudar a duração, clique num espaço vazio para criar.</p></header>
+      <header className="page-header"><h1>Calendário</h1><p className="muted">Toque num horário vazio para criar. Arraste para mudar de dia ou hora.</p></header>
 
-      <section className="card filters" aria-label="Filtros do calendário">
-        <fieldset className="picker"><legend>Mostrar</legend>
-          <div className="tag-checks">{ALL_TYPES.map((t) => (
-            <label key={t} className="check"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />
-              <span className="type-dot" style={{ background: TYPE_COLORS[t] }} aria-hidden="true" /> {itemTypeLabels[t]}</label>
+      <FilterPanel label="Filtros do calendário" activeCount={[categoryId, status, types.length < ALL_TYPES.length ? 'tipos' : ''].filter(Boolean).length}>
+        <fieldset className="type-filters"><legend>Mostrar</legend>
+          <div>{ALL_TYPES.map((t) => (
+            <label key={t} className="type-chip"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />
+              <span><span className="type-dot" style={{ background: TYPE_COLORS[t] }} aria-hidden="true" /> {itemTypeLabels[t]}</span></label>
           ))}</div>
         </fieldset>
         <SelectField label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} options={[{ value: '', label: 'Todas' }, ...categoryOptions(lookups.categoryTree)]} />
         <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value)} options={[{ value: '', label: 'Todos' }, { value: 'PENDING', label: 'Tarefa pendente' }, { value: 'DONE', label: 'Concluído/realizado' }, { value: 'PLANNED', label: 'Planejado' }, { value: 'OVERDUE', label: 'Em atraso (parcela/fatura)' }]} />
-      </section>
+      </FilterPanel>
 
       {query.isError && <InlineError message="Não foi possível carregar o calendário." onRetry={() => void query.refetch()} />}
       <div className="card calendar-card" aria-busy={query.isFetching}>
@@ -185,10 +188,12 @@ export function CalendarPage() {
           ref={calendarRef}
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
           locale={ptBrLocale}
-          initialView="timeGridWeek"
-          views={{ timeGridThreeDay: { type: 'timeGrid', duration: { days: 3 }, buttonText: '3 dias' } }}
-          headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listWeek' }}
+          initialView={narrow ? 'listWeek' : 'timeGridWeek'}
+          views={{ timeGrid: { contentHeight: 620 }, timeGridThreeDay: { type: 'timeGrid', duration: { days: 3 }, buttonText: '3 dias' } }}
+          headerToolbar={narrow ? { left: 'prev,next', center: 'title', right: 'today' } : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listWeek' }}
+          footerToolbar={narrow ? { center: 'listWeek,timeGridDay,timeGridThreeDay,dayGridMonth' } : false}
           buttonText={{ today: 'Hoje', month: 'Mês', week: 'Semana', day: 'Dia', list: 'Lista' }}
+          noEventsContent="Nada marcado neste período."
           height="auto" nowIndicator selectable selectMirror editable eventDurationEditable eventStartEditable scrollTime="07:00:00" slotDuration="00:30:00"
           events={events} eventContent={eventContent} datesSet={onDatesSet} select={onSelect}
           eventClick={(arg: EventClickArg) => setDlg({ kind: 'detail', item: arg.event.extendedProps.item as CalendarItem })}
