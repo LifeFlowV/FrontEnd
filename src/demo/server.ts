@@ -36,6 +36,9 @@ on('GET', '/auth/me', ({ db }) => (db.signedIn ? user(db) : fail('Não autentica
 on('POST', '/auth/login', ({ db }) => { db.signedIn = true; return user(db); });
 on('POST', '/auth/register', ({ db, body }) => { db.signedIn = true; db.userName = body.name; db.userEmail = body.email; return user(db); });
 on('POST', '/auth/logout', ({ db }) => { db.signedIn = false; });
+on('POST', '/auth/password', () => fail('No modo demonstração não há senha para trocar.', 'currentPassword'));
+on('POST', '/auth/password/forgot', () => fail('O envio de e-mail não está disponível no modo demonstração.', undefined, 503));
+on('POST', '/auth/password/reset', () => fail('Este link não vale no modo demonstração.', undefined, 422));
 
 on('GET', '/actuator/health', () => ({ status: 'UP' }));
 
