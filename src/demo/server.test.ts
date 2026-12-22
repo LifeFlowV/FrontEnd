@@ -1,0 +1,51 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+
+const memory = new Map<string, string>();
+beforeAll(() => {
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => memory.set(k, v), removeItem: (k: string) => memory.delete(k) },
+    configurable: true,
+  });
+});
+
+const call = async <T = any>(path: string, method = 'GET', body?: unknown) => (await (await import('./server')).demoRequest(path, method, body)) as T;
+const month = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
+
+describe('servidor de demonstração', () => {
+  it('responde às telas principais com dados coerentes', async () => {
+    const accounts = await call('/accounts?includeArchived=false');
+    const dashboard = await call(`/dashboard?month=${month()}`);
+    expect(accounts).toHaveLength(2);
+    expect(dashboard.consolidatedBalance).toBeCloseTo(accounts[0].currentBalance + accounts[1].currentBalance, 2);
+    expect(dashboard.incomeVsExpense).toHaveLength(6);
+    for (const path of ['/categories?includeInactive=true', '/tags', '/payment-methods', '/transactions?page=0&size=20', '/transactions/summary', `/budgets?month=${month()}`,
+      '/credit-cards', '/debts', '/debts/summary?months=12', '/tasks', '/events', '/recurring', '/reminders', '/event-plans', `/reports/financial?from=${month()}-01&to=${month()}-28`,
+      '/reports/obligations?months=12', '/reports/balance-history?months=12', `/reports/productivity?from=${month()}-01&to=${month()}-28`, `/calendar?from=${month()}-01&to=${month()}-28`]) {
+      await expect(call(path)).resolves.toBeDefined();
+    }
+  });
+
+  it('registrar uma despesa muda o saldo e uma recusa não grava nada', async () => {
+    const [account] = await call('/accounts?includeArchived=false');
+    const input = { type: 'EXPENSE', description: 'Teste', amount: 10, competenceDate: `${month()}-01`, dueDate: null, accountId: account.id, categoryId: null, paymentMethodId: null, settled: true, settledDate: null, notes: null, tagIds: [] };
+    await call('/transactions', 'POST', input);
+    const [after] = await call('/accounts?includeArchived=false');
+    expect(after.currentBalance).toBeCloseTo(account.currentBalance - 10, 2);
+    await expect(call('/transfers', 'POST', { fromAccountId: account.id, toAccountId: account.id, amount: 1 })).rejects.toThrow('Escolha contas diferentes.');
+  });
+
+  it('reserva de evento reduz o que falta guardar', async () => {
+    const overview = await call('/event-plans');
+    const [trip] = overview.events;
+    const updated = await call(`/events/${trip.eventId}/plan/reserves`, 'POST', { amount: 100, note: null });
+    expect(updated.toReserve).toBeCloseTo(trip.toReserve - 100, 2);
+  });
+
+  it('paga a fatura do cartão', async () => {
+    const [card] = await call('/credit-cards');
+    const invoices = await call(`/invoices?cardId=${card.id}`);
+    const due = invoices.find((i: any) => i.remaining > 0);
+    const detail = await call(`/invoices/${due.id}/payments`, 'POST', { accountId: null, amount: due.remaining, paidDate: null });
+    expect(detail.summary.status).toBe('PAID');
+  });
+});

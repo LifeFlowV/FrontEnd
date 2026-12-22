@@ -1,0 +1,35 @@
+/**
+ * Ponte com o app Android (mobile/android). Só faz algo dentro do APK, onde existe `window.LifeFlowNative`:
+ * no navegador nada muda.
+ */
+import { api } from '../services/api';
+
+interface NativeBridge {
+  scheduleReminders(json: string): void;
+  shareText(fileName: string, text: string): void;
+}
+
+interface PendingReminder { key: string; title: string; date: string; startTime: string | null; remindOn: string }
+
+export function setupNativeApp(): void {
+  const native = (window as unknown as { LifeFlowNative?: NativeBridge }).LifeFlowNative;
+  if (!native) return;
+
+  // O WebView não baixa arquivos "blob:"; a exportação em CSV vai para o compartilhamento do Android.
+  document.addEventListener('click', (event) => {
+    const link = (event.target as Element | null)?.closest?.('a[download]') as HTMLAnchorElement | null;
+    if (!link || !link.href.startsWith('blob:')) return;
+    event.preventDefault();
+    const name = link.download;
+    void fetch(link.href).then((r) => r.text()).then((text) => native.shareText(name, text));
+  }, true);
+
+  // Agenda os avisos dos próximos 30 dias, para chegarem mesmo com o app fechado.
+  const sync = () => {
+    api<{ items: PendingReminder[] }>('/reminders?ahead=30')
+      .then(({ items }) => native.scheduleReminders(JSON.stringify(items.map(({ key, title, date, startTime, remindOn }) => ({ key, title, date, startTime, remindOn })))))
+      .catch(() => { /* sem sessão, sem rede ou versão sem lembretes: tenta de novo depois */ });
+  };
+  window.setTimeout(sync, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync(); });
+}
