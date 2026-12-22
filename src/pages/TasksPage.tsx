@@ -49,7 +49,9 @@ function TasksPanel() {
   const tasks = query.data ?? [];
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => { try { await fn(); if (ok) toast.success(ok); } catch (e) { toast.error(errorMessage(e)); } };
-  const toggle = (t: Task) => run(() => m.taskStatus.mutateAsync({ id: t.id, status: t.status === 'DONE' ? 'PENDING' : 'DONE', occurrence: t.recurrence ? t.nextOccurrence : null }));
+  // Em tarefa repetida a caixa continua desmarcada e passa para a data seguinte; o aviso diz qual foi concluída.
+  const toggle = (t: Task) => run(() => m.taskStatus.mutateAsync({ id: t.id, status: t.status === 'DONE' ? 'PENDING' : 'DONE', occurrence: t.recurrence ? t.nextOccurrence : null }),
+    t.recurrence && t.nextOccurrence && t.status !== 'DONE' ? `Concluída a de ${formatDate(t.nextOccurrence)}.` : undefined);
 
   const save = async (input: TaskInput) => {
     if (dlg?.kind === 'edit') { await m.updateTask.mutateAsync({ id: dlg.task.id, input, scope: dlg.task.recurrence ? 'ALL' : undefined }); toast.success('Tarefa atualizada.'); }
