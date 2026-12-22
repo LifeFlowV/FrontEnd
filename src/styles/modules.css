@@ -93,7 +93,7 @@
 .stat strong { font-size: 1.5rem; letter-spacing: -0.01em; }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 14px; padding-bottom: 8px; }
 .table-card { padding: 0; overflow: hidden; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { position: relative; overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; min-width: 860px; }
 .table th, .table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .table thead th { background: var(--paper); font-size: .85rem; color: var(--muted); white-space: nowrap; }

@@ -17,7 +17,7 @@ import { categoryOptions, useLookups } from '../hooks/useLookups';
 import { useAgendaMutations, useCalendarItems, useTransactionMutations } from '../hooks/useResources';
 import { useToast } from '../hooks/useToast';
 import { eventService, taskService } from '../services/agendaService';
-import { eventStatusLabels, itemTypeLabels, type AgendaEvent, type CalendarItem, type CalendarItemType, type EventInput, type EventStatus, type Scope, type Task, type TaskInput } from '../types/agenda';
+import { calendarStatusLabel, eventStatusLabels, itemTypeLabels, type AgendaEvent, type CalendarItem, type CalendarItemType, type EventInput, type EventStatus, type Scope, type Task, type TaskInput } from '../types/agenda';
 import { errorMessage } from '../utils/forms';
 import { formatBRL, formatDate, toISODate } from '../utils/format';
 
@@ -218,7 +218,7 @@ export function CalendarPage() {
             {item.amount !== null && <p><strong>{formatBRL(item.amount)}</strong> {item.direction === 'IN' ? 'a receber' : 'a pagar'}</p>}
             {item.location && <p>{item.location}</p>}
             {item.conflict && <p className="form-error" role="alert">Há outro compromisso no mesmo horário.</p>}
-            <p>Status: <strong>{item.done ? 'Concluído' : item.overdue ? 'Em atraso' : item.status}</strong></p>
+            <p>Status: <strong>{item.done ? 'Concluído' : item.overdue ? 'Em atraso' : calendarStatusLabel(item)}</strong></p>
             <div className="dialog-actions" style={{ justifyContent: 'flex-start' }}>
               {item.type === 'TASK' && <button className="btn btn-primary" onClick={() => void toggleTask(item).then(() => setDlg(null))}>{item.done ? 'Reabrir' : 'Concluir'}</button>}
               {item.type === 'EVENT' && (['DONE', 'NOT_DONE', 'CANCELED', 'SCHEDULED'] as EventStatus[]).filter((s) => s !== item.status).map((s) => (

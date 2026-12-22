@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
 import { DebtForm, PayInstallmentForm } from '../features/debts/DebtForms';
-import { useDebtMutations, useDebtSummary, useDebts } from '../hooks/useResources';
+import { useDebt, useDebtMutations, useDebtSummary, useDebts } from '../hooks/useResources';
 import { useToast } from '../hooks/useToast';
 import { debtStatusLabels, installmentStatusLabels, type Debt, type DebtInput, type DebtInstallment } from '../types/debt';
 import { errorMessage } from '../utils/forms';
@@ -18,6 +18,7 @@ export function DebtsPage() {
   const m = useDebtMutations();
   const toast = useToast();
   const [open, setOpen] = useState<string | null>(null);
+  const detail = useDebt(open);
   const [dlg, setDlg] = useState<Dlg>(null);
   const list = debts.data ?? [];
   const s = summary.data;
@@ -76,16 +77,18 @@ export function DebtsPage() {
                   <button className="icon-btn" aria-label={`Excluir dívida ${d.name}`} title="Excluir" onClick={() => setDlg({ kind: 'delete', debt: d })}><Trash2 size={16} /></button>
                 </div>
                 <div className="progress" role="img" aria-label={`${Math.round(pct)}% pago`}><div style={{ width: `${Math.min(100, pct)}%` }} /></div>
-                {expanded && (
+                {expanded && detail.isLoading && <InlineLoading label="Carregando parcelas…" />}
+                {expanded && detail.isError && <InlineError message="Não foi possível carregar as parcelas." onRetry={() => void detail.refetch()} />}
+                {expanded && detail.data && (
                   <div className="table-scroll"><table className="table table-compact">
                     <caption className="sr-only">Parcelas de {d.name}</caption>
                     <thead><tr><th scope="col">Nº</th><th scope="col">Vencimento</th><th scope="col" className="num">Principal</th><th scope="col" className="num">Juros</th><th scope="col" className="num">Ajustes</th><th scope="col" className="num">Total</th><th scope="col" className="num">Pago</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
-                    <tbody>{d.installments.map((i) => (
+                    <tbody>{detail.data.installments.map((i) => (
                       <tr key={i.id}>
                         <td>{i.number}</td><td>{formatDate(i.dueDate)}</td><td className="num">{formatBRL(i.principal)}</td><td className="num">{formatBRL(i.interest)}</td>
                         <td className="num">{formatBRL(i.adjustment)}</td><td className="num">{formatBRL(i.totalDue)}</td><td className="num">{formatBRL(i.paid)}</td>
                         <td><span className={`chip ${i.status === 'OVERDUE' ? 'chip-expense' : i.status === 'PAID' ? 'chip-income' : ''}`}>{installmentStatusLabels[i.status]}</span></td>
-                        <td>{i.status !== 'PAID' && <button className="btn btn-sm" onClick={() => setDlg({ kind: 'pay', debt: d, installment: i })}>Pagar</button>}</td>
+                        <td>{i.status !== 'PAID' && <button className="btn btn-sm" onClick={() => setDlg({ kind: 'pay', debt: detail.data!, installment: i })}>Pagar</button>}</td>
                       </tr>
                     ))}</tbody>
                   </table></div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { Field, SelectField } from '../components/Field';
 import { InlineError, InlineLoading } from '../components/ScreenMessage';
 import { ChartCard, HorizontalBars, IncomeExpenseChart, LineSeries, PieByName, SingleBars, StackedObligations, monthLabel } from '../features/charts/Charts';
@@ -75,10 +75,10 @@ function FinancialTab() {
             {rolled.length === 0 ? <p className="muted">Sem despesas no período.</p> : (
               <div className="table-scroll"><table className="table table-compact"><caption className="sr-only">Gastos por categoria</caption>
                 <thead><tr><th scope="col">Categoria</th><th scope="col" className="num">Valor</th><th scope="col" className="num">% das despesas</th></tr></thead>
-                <tbody>{rolled.map((g) => (<>
-                  <tr key={g.name}><td><strong>{g.name}</strong></td><td className="num">{formatBRL(g.amount)}</td><td className="num">{r.totalExpense ? ((g.amount / r.totalExpense) * 100).toFixed(1) : '0'}%</td></tr>
+                <tbody>{rolled.map((g) => (<Fragment key={g.name}>
+                  <tr><td><strong>{g.name}</strong></td><td className="num">{formatBRL(g.amount)}</td><td className="num">{r.totalExpense ? ((g.amount / r.totalExpense) * 100).toFixed(1) : '0'}%</td></tr>
                   {g.children.map((c) => <tr key={`${g.name}-${c.name}`}><td className="indent">{c.name}</td><td className="num">{formatBRL(c.amount)}</td><td className="num muted">{r.totalExpense ? ((c.amount / r.totalExpense) * 100).toFixed(1) : '0'}%</td></tr>)}
-                </>))}</tbody></table></div>)}
+                </Fragment>))}</tbody></table></div>)}
           </section>
         </>
       )}
