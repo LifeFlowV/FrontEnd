@@ -382,7 +382,7 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
 .import-summary p { margin: 0 0 8px; }
 .import-table .c-desc { min-width: 220px; }
 .import-table .c-category { min-width: 170px; }
-.import-table .c-status { min-width: 220px; }
+.import-table .c-status { min-width: 250px; }
 .import-table tr.is-skipped .c-desc, .import-table tr.is-skipped .c-date, .import-table tr.is-skipped .c-amount { opacity: .6; }
 .cell-input { width: 100%; min-height: 36px; font: inherit; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 .import-confirm { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; bottom: 12px; }
