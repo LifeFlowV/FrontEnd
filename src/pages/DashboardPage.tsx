@@ -6,7 +6,7 @@ import { InlineError, InlineLoading } from '../components/ScreenMessage';
 import { ChartCard, HorizontalBars, IncomeExpenseChart, LineSeries, monthLabel } from '../features/charts/Charts';
 import { GettingStarted } from '../features/dashboard/GettingStarted';
 import { Upcoming } from '../features/dashboard/Upcoming';
-import { freeThisMonth, openOutTotal } from '../features/dashboard/summary';
+import { freeThisMonth, heldOutsideBills, openOutTotal } from '../features/dashboard/summary';
 import { useAuth } from '../hooks/useAuth';
 import { useEventPlansOverview } from '../hooks/useEventPlans';
 import { useAccounts, useBudgets, useCalendarItems, useDashboard } from '../hooks/useResources';
@@ -48,7 +48,8 @@ export function DashboardPage() {
   const starting = !!d && accounts.isSuccess && budgets.isSuccess && (!hasAccount || (!hasMovement && !hasPlan));
 
   const noAccountYet = accounts.isSuccess && !hasAccount;
-  const held = plans.data?.totalHeld ?? 0;
+  const heldInBills = plans.data?.totalHeldInBills ?? 0;
+  const held = heldOutsideBills(plans.data?.totalHeld ?? 0, heldInBills);
   const earlierOverdue = openOutTotal(earlier.data ?? []);
   const heroReady = !!d && plans.isSuccess && earlier.isSuccess;
   const free = heroReady ? freeThisMonth({ balance: d.consolidatedBalance, held, billsToPay: d.billsToPay, earlierOverdue }) : 0;
@@ -75,7 +76,7 @@ export function DashboardPage() {
               <div className="hero-main">
                 <h2 id="free-title">Livre até o fim do mês</h2>
                 <p className={`hero-value${free < 0 ? ' negative' : ''}`}>{heroReady ? formatBRL(free) : '…'}</p>
-                <p className="hero-note">{heroReady && free < 0 ? 'O que há nas contas não cobre o que já tem destino.' : 'Sem contar o que ainda vai entrar.'}</p>
+                <p className="hero-note">{heroReady && free < 0 ? 'O que há nas contas não cobre o que já tem destino.' : 'Sem contar o que ainda vai entrar.'}{heroReady && heldInBills > 0 && ` Dos valores guardados, ${formatBRL(heldInBills)} são de contas que já estão em "a pagar".`}</p>
               </div>
               <dl className="hero-math">
                 <div><dt><Link to="/financas/contas">Saldo nas contas</Link></dt><dd>{formatBRL(d.consolidatedBalance)}</dd></div>

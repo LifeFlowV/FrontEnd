@@ -6,9 +6,15 @@ const cents = (v: number) => Math.round(v * 100);
  * Quanto sobra depois de separar o que já tem destino:
  * saldo das contas − guardado para eventos − a pagar neste mês − atrasadas de meses anteriores.
  * Receitas que ainda vão entrar ficam de fora, de propósito.
+ * {@code held} é o guardado que ainda não está nas contas a pagar: veja {@link heldOutsideBills}.
  */
 export function freeThisMonth(v: { balance: number; held: number; billsToPay: number; earlierOverdue: number }): number {
   return (cents(v.balance) - cents(v.held) - cents(v.billsToPay) - cents(v.earlierOverdue)) / 100;
+}
+
+/** O que foi guardado para uma conta que já está em "a pagar" sai daqui, para não ser descontado duas vezes. */
+export function heldOutsideBills(totalHeld: number, totalHeldInBills = 0): number {
+  return Math.max(0, cents(totalHeld) - cents(totalHeldInBills)) / 100;
 }
 
 /** Soma o que ainda está em aberto para pagar (itens de saída não concluídos). */

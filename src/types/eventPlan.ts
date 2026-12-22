@@ -51,6 +51,8 @@ export interface EventPlan extends PlanSummary {
 export interface PlansOverview {
   consolidatedBalance: number;
   totalHeld: number;
+  /** Parte de {@link totalHeld} guardada para contas que já vencem até o fim do mês (ou estão atrasadas). */
+  totalHeldInBills?: number;
   available: number;
   totalToReserve: number;
   events: PlanSummary[];

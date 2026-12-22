@@ -904,7 +904,16 @@ on('GET', '/event-plans', ({ db }) => {
   const events = [...keys.values()].map((x) => planView(db, x.eventId, x.occurrenceDate ?? null))
     .sort((a, b) => Number(a.status !== 'SCHEDULED') - Number(b.status !== 'SCHEDULED') || a.date.localeCompare(b.date));
   const totalHeld = sum(events, (e) => e.held);
-  return { consolidatedBalance: balance(db), totalHeld, available: money(balance(db) - totalHeld), totalToReserve: sum(events, (e) => e.toReserve), events };
+  // Parte do guardado que já aparece em "a pagar" ou "atrasadas" no início (mesma regra do servidor).
+  const from = addDays(today(), -180), to = endOfMonth(today().slice(0, 7));
+  const billed = (date: string) => date >= from && date <= to;
+  const totalHeldInBills = sum(events, (e) => Math.min(e.held, sum(db.costItems.filter(inPlan(e.eventId, e.occurrenceDate)), (item) => {
+    const purchase = linkedPurchase(db, item);
+    if (purchase) return sum(purchase.view.installments.filter((i) => !i.paidDate && billed(i.dueDate)), (i) => i.amount);
+    const tx = linkedTx(db, item);
+    return tx?.status === 'PLANNED' && billed(tx.dueDate ?? tx.competenceDate) ? tx.amount : 0;
+  })));
+  return { consolidatedBalance: balance(db), totalHeld, totalHeldInBills, available: money(balance(db) - totalHeld), totalToReserve: sum(events, (e) => e.toReserve), events };
 });
 on('GET', '/events/:id/plan', ({ db, p, q }) => planView(db, p[0], planDate(db, p[0], q)));
 on('POST', '/events/:id/plan/items', ({ db, p, q, body }) => {
