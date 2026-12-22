@@ -1,29 +1,14 @@
-import type { ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatBRL } from '../../utils/format';
+import { monthLabel } from './ChartCard';
+
+export { ChartCard, monthLabel } from './ChartCard';
 
 /** Variáveis CSS (global.css), para os gráficos acompanharem o tema claro/escuro. */
 export const COLORS = { income: 'var(--chart-income)', expense: 'var(--chart-expense)', accent: 'var(--c1)', amber: 'var(--c4)', blue: 'var(--c3)', rose: 'var(--c5)', slate: 'var(--c8)' };
 const PIE = Array.from({ length: 10 }, (_, i) => `var(--c${i + 1})`);
 const money = (v: unknown) => formatBRL(Number(v ?? 0));
 const compact = (v: number) => new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
-export const monthLabel = (ym: string) => { const [y, m] = ym.split('-'); return `${m}/${y.slice(2)}`; };
-
-/** Cartão de gráfico com tabela equivalente (somente leitores de tela), pois o gráfico em si é visual. */
-export function ChartCard({ title, children, columns, rows, empty }: { title: string; children: ReactNode; columns: string[]; rows: (string | number)[][]; empty?: boolean }) {
-  return (
-    <section className="card chart-card" aria-label={title}>
-      <h2>{title}</h2>
-      {empty ? <p className="muted">Sem dados no período.</p> : <div role="img" aria-label={`Gráfico: ${title}. Os dados estão na tabela a seguir.`}>{children}</div>}
-      {/* A tabela fica dentro de um bloco escondido: tabelas ignoram a largura de 1px e alargariam a página. */}
-      <div className="sr-only"><table><caption>{title}</caption>
-        <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
-      </table></div>
-    </section>
-  );
-}
-
 export function IncomeExpenseChart({ data }: { data: { month: string; income: number; expense: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height={260}>
