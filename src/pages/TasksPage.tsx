@@ -170,7 +170,7 @@ function EventsPanel() {
         {(dlg?.kind === 'new' || dlg?.kind === 'edit') && <EventForm initial={dlg.kind === 'edit' ? dlg.event : undefined} onSubmit={save} onCancel={() => setDlg(null)} />}
       </Dialog>
       <ConfirmDialog open={dlg?.kind === 'delete'} destructive confirmLabel="Excluir" title="Excluir evento?" busy={m.removeEvent.isPending}
-        message={dlg?.kind === 'delete' ? (dlg.event.recurrence ? <>A série <strong>{dlg.event.title}</strong> deixa de existir daqui para frente; as ocorrências passadas permanecem.</> : <>O evento <strong>{dlg.event.title}</strong> será excluído.</>) : ''}
+        message={dlg?.kind === 'delete' ? (dlg.event.recurrence ? <>A série <strong>{dlg.event.title}</strong> deixa de existir daqui para frente; as ocorrências passadas permanecem. Custos planejados para as próximas datas, se houver, também são apagados.</> : <>O evento <strong>{dlg.event.title}</strong> será excluído, junto com os custos planejados e o dinheiro guardado para ele, se houver. Despesas já lançadas continuam em Transações.</>) : ''}
         onCancel={() => setDlg(null)} onConfirm={() => dlg?.kind === 'delete' && void run(() => m.removeEvent.mutateAsync({ id: dlg.event.id, scope: dlg.event.recurrence ? 'ALL' : undefined }), 'Evento excluído.').then(() => setDlg(null))} />
     </>
   );
@@ -186,7 +186,7 @@ function HistoryPanel() {
     <ul className="card list">
       {rows.map((h, i) => (
         <li key={`${h.taskId}-${i}`} className="list-row">
-          <span className="list-main">{h.title}{h.occurrenceDate ? <span className="muted small"> (ocorrência de {formatDate(h.occurrenceDate)})</span> : null}</span>
+          <span className="list-main">{h.title}{h.occurrenceDate ? <span className="muted small"> (prevista para {formatDate(h.occurrenceDate)})</span> : null}</span>
           <span className="muted small">Concluída em {new Date(h.completedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
         </li>
       ))}
