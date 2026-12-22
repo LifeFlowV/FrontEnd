@@ -10,7 +10,7 @@ import { freeThisMonth, openOutTotal } from '../features/dashboard/summary';
 import { useAuth } from '../hooks/useAuth';
 import { useEventPlansOverview } from '../hooks/useEventPlans';
 import { useAccounts, useBudgets, useCalendarItems, useDashboard } from '../hooks/useResources';
-import { daysLabel } from '../utils/eventPlan';
+import { daysLabel, planLink } from '../utils/eventPlan';
 import { currentMonth, formatBRL, formatDate, formatLongDate, monthRange, plural, toISODate } from '../utils/format';
 
 function Stat({ label, value, tone, to, hint }: { label: string; value: string; tone?: 'pos' | 'neg'; to?: string; hint?: string }) {
@@ -129,8 +129,8 @@ export function DashboardPage() {
                 {nextPlans.length === 0 ? <p className="muted">Vai ter viagem, festa ou show? <Link to="/agenda/custos">Planeje o custo</Link>.</p> : (
                   <ul className="meter-list">{nextPlans.map((e) => {
                     const covered = e.estimated > 0 ? Math.min(100, Math.round(((e.estimated - e.toReserve) / e.estimated) * 100)) : 0;
-                    return <li key={e.eventId}>
-                      <div className="meter-head"><Link to={`/agenda/custos?evento=${e.eventId}`}>{e.title}</Link>
+                    return <li key={`${e.eventId}|${e.occurrenceDate}`}>
+                      <div className="meter-head"><Link to={planLink(e.eventId, e.occurrenceDate)}>{e.title}</Link>
                         <span className={`num-inline ${e.toReserve > 0 ? 'warn' : 'pos'}`}>{e.toReserve > 0 ? `Faltam ${formatBRL(e.toReserve)}` : 'Coberto'}</span></div>
                       <div className="progress" role="img" aria-label={`${covered}% do custo coberto`}><div style={{ width: `${covered}%` }} /></div>
                       <span className="small muted">{formatDate(e.date)} · {daysLabel(e.daysUntil)}</span>

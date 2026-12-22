@@ -38,8 +38,8 @@ export interface Recurring extends Row {
   description: string; type: 'INCOME' | 'EXPENSE'; amount: number; accountId: string; categoryId: string | null; paymentMethodId: string | null;
   active: boolean; notes: string | null; recurrence: Rule; settled: string[];
 }
-export interface CostItem extends Row { eventId: string; description: string; categoryId: string | null; amount: number; optionGroup: string | null; selected: boolean; transactionId: string | null }
-export interface Reserve extends Row { eventId: string; amount: number; date: string; note: string | null }
+export interface CostItem extends Row { eventId: string; occurrenceDate?: string | null; description: string; categoryId: string | null; amount: number; optionGroup: string | null; selected: boolean; transactionId: string | null; cardPurchaseId?: string | null }
+export interface Reserve extends Row { eventId: string; occurrenceDate?: string | null; amount: number; date: string; note: string | null }
 
 export interface Db {
   signedIn: boolean;

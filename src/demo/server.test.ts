@@ -41,6 +41,23 @@ describe('servidor de demonstração', () => {
     expect(updated.toReserve).toBeCloseTo(trip.toReserve - 100, 2);
   });
 
+  it('planeja uma data de evento repetido e lança a compra no cartão', async () => {
+    const date = new Date().toLocaleDateString('en-CA');
+    const event = await call('/events', 'POST', { title: 'Aula', date, allDay: true, recurrence: { frequency: 'WEEKLY', interval: 1, weekdays: [], monthMode: null, monthDay: null, until: null } });
+    const plan = `/events/${event.id}/plan`;
+    const first = await call(`${plan}/items?occurrence=${date}`, 'POST', { description: 'Sapato', amount: 90, categoryId: null, optionGroup: null });
+    const [card] = await call('/credit-cards');
+    const bought = await call(`${plan}/items/${first.items[0].id}/card-purchase?occurrence=${date}`, 'POST', { cardId: card.id, amount: 90, installments: 2, date });
+    expect(bought.items[0].cardName).toBe(card.name);
+    expect(bought.toReserve).toBeCloseTo(90, 2);
+    const next = new Date(Date.now() + 7 * 86_400_000).toLocaleDateString('en-CA');
+    const empty = await call(`${plan}?occurrence=${next}`);
+    expect(empty.copyFrom).toBe(date);
+    const copied = await call(`${plan}/copy?occurrence=${next}`, 'POST');
+    expect(copied.items).toHaveLength(1);
+    expect(copied.items[0].cardPurchaseId).toBeNull();
+  });
+
   it('paga a fatura do cartão', async () => {
     const [card] = await call('/credit-cards');
     const invoices = await call(`/invoices?cardId=${card.id}`);
