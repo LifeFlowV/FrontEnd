@@ -39,7 +39,7 @@ export function useNotificationPreference(userId: string | undefined) {
   return { enabled, permission, setEnabled };
 }
 
-/** Dispara os avisos enquanto o Tempo e Troco está aberto. */
+/** Dispara os avisos enquanto o Cronograna está aberto. */
 export function useBrowserNotifications(userId: string | undefined, enabled: boolean, items: Reminder[] | undefined) {
   useEffect(() => {
     if (!userId || !enabled || !items) return;
@@ -51,7 +51,7 @@ export function useBrowserNotifications(userId: string | undefined, enabled: boo
       const delivered: string[] = [];
       for (const n of pending) {
         try {
-          const notification = new Notification(n.title, { body: n.body, tag: n.ids[n.ids.length - 1], icon: '/favicon.svg' });
+          const notification = new Notification(n.title, { body: n.body, tag: n.ids[n.ids.length - 1], icon: '/favicon.png' });
           notification.onclick = () => { window.focus(); window.location.assign('/lembretes'); };
           delivered.push(...n.ids);
         } catch {

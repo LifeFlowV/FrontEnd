@@ -62,5 +62,5 @@ export function pendingNotifications(items: Reminder[], now: Date, sent: Readonl
     out.push({ ids, title: r.title, body: `${reminderTypeLabels[r.type]} · ${whenLabel(r)} (${formatDate(r.date)})` });
   }
   if (out.length <= 3) return out;
-  return [{ ids: out.flatMap((n) => n.ids), title: `${out.length} lembretes no Tempo e Troco`, body: out.slice(0, 3).map((n) => n.title).join(', ') + '…' }];
+  return [{ ids: out.flatMap((n) => n.ids), title: `${out.length} lembretes no Cronograna`, body: out.slice(0, 3).map((n) => n.title).join(', ') + '…' }];
 }

@@ -47,7 +47,7 @@ export function TutorialPage() {
       <header className="page-header tutorial-header">
         <div className="tutorial-heading-icon"><BookOpen size={24} aria-hidden="true" /></div>
         <div>
-          <h1>Tutorial do Tempo e Troco</h1>
+          <h1>Tutorial do Cronograna</h1>
           <p className="muted">Um guia para organizar suas finanças, compromissos e tarefas.</p>
         </div>
         <button type="button" className="btn btn-primary tutorial-restart" onClick={() => navigate('/tutorial', { state: { startTutorial: true, forceTutorial: true } })}>Iniciar tour guiado</button>
