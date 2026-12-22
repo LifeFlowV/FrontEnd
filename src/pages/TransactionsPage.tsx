@@ -1,5 +1,5 @@
 import {
-  AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, CheckCircle2, Clock, Download, FileUp, Pencil, Plus, Trash2, Undo2, Wallet,
+  AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, CheckCircle2, Clock, Copy, Download, FileUp, Pencil, Plus, Trash2, Undo2, Wallet,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { DateDialog } from '../components/DateDialog';
 import { Field, SelectField } from '../components/Field';
 import { FilterPanel } from '../components/FilterPanel';
+import { MonthSwitcher } from '../components/MonthSwitcher';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
 import { RecurringPanel } from '../features/agenda/RecurringPanel';
 import { TransactionForm } from '../features/transactions/TransactionForm';
@@ -18,11 +19,11 @@ import { useToast } from '../hooks/useToast';
 import { transactionService } from '../services/transactionService';
 import type { Transaction, TransactionFilters, TransactionInput, TransactionStatus, TransactionType } from '../types/transaction';
 import { errorMessage } from '../utils/forms';
-import { formatBRL, formatDate, monthRange, plural } from '../utils/format';
+import { currentMonth, formatBRL, formatDate, monthOfRange, monthRange, plural } from '../utils/format';
 import { serializeCsv } from '../utils/csv';
 
 type Dialogs =
-  | { kind: 'form'; tx?: Transaction; type?: 'INCOME' | 'EXPENSE' }
+  | { kind: 'form'; tx?: Transaction; template?: Transaction; type?: 'INCOME' | 'EXPENSE' }
   | { kind: 'transfer' }
   | { kind: 'settle' | 'reverse' | 'cancel' | 'delete'; tx: Transaction }
   | null;
@@ -32,6 +33,8 @@ const statusLabel: Record<TransactionStatus, string> = { PLANNED: 'Planejada', S
 const statusText = (t: Transaction) => (t.status === 'SETTLED' ? (isCredit(t.type) ? 'Recebida' : 'Paga') : statusLabel[t.status]);
 const typeLabel: Record<TransactionType, string> = { INCOME: 'Receita', EXPENSE: 'Despesa', TRANSFER_IN: 'Transferência recebida', TRANSFER_OUT: 'Transferência enviada' };
 const isCredit = (t: TransactionType) => t === 'INCOME' || t === 'TRANSFER_IN';
+/** Só o que a pessoa lançou à mão: transferências, pagamentos gerados e estornos têm tela ou regra próprias. */
+const canRepeat = (t: Transaction) => (t.type === 'INCOME' || t.type === 'EXPENSE') && !t.sourceType && !t.reversalOfId;
 
 export function TransactionsPage() {
   const [params] = useSearchParams();
@@ -79,6 +82,13 @@ export function TransactionsPage() {
       toast.success('Transação registrada.');
     }
     setDialog(null);
+  };
+
+  const month = monthOfRange(from, to);
+  const showMonth = (value: string) => {
+    const [y, mo] = value.split('-').map(Number);
+    const range = monthRange(new Date(y, mo - 1, 1));
+    setFrom(range.from); setTo(range.to); setPage(0);
   };
 
   const toggleSort = (field: string) => {
@@ -138,6 +148,15 @@ export function TransactionsPage() {
           <button className="btn" onClick={() => setDialog({ kind: 'transfer' })}><ArrowLeftRight size={16} aria-hidden="true" /> Transferir</button>
         </div>
       </header>
+
+      <div className="toolbar">
+        {month ? <MonthSwitcher month={month} onChange={showMonth} /> : (
+          <>
+            <span className="muted">Período personalizado nos filtros</span>
+            <button type="button" className="btn btn-sm" onClick={() => showMonth(currentMonth())}>Voltar ao mês atual</button>
+          </>
+        )}
+      </div>
 
       <section className="summary-grid summary-month" aria-label="Totais do filtro atual">
         <div className="card stat"><span className="muted small">Recebido</span><strong className="pos">{formatBRL(summary.data?.income ?? 0)}</strong><span className="small muted">Previstas: {formatBRL(summary.data?.plannedIncome ?? 0)}</span></div>
@@ -211,6 +230,7 @@ export function TransactionsPage() {
                       <td className="c-actions">
                         <div className="row-actions">
                           {t.editable && <button className="icon-btn" aria-label={`Editar ${t.description}`} title="Editar" onClick={() => setDialog({ kind: 'form', tx: t })}><Pencil size={16} /></button>}
+                          {canRepeat(t) && <button className="icon-btn" aria-label={`Repetir ${t.description}`} title="Repetir este lançamento" onClick={() => setDialog({ kind: 'form', template: t })}><Copy size={16} /></button>}
                           {t.editable && t.status === 'PLANNED' && <button className="icon-btn" aria-label={`Liquidar ${t.description}`} title="Marcar como paga/recebida" onClick={() => setDialog({ kind: 'settle', tx: t })}><CheckCircle2 size={16} /></button>}
                           {t.editable && t.status === 'PLANNED' && <button className="icon-btn" aria-label={`Cancelar ${t.description}`} title="Cancelar" onClick={() => setDialog({ kind: 'cancel', tx: t })}><Ban size={16} /></button>}
                           {t.status === 'SETTLED' && !t.reversed && !t.reversalOfId && !t.sourceType && <button className="icon-btn" aria-label={`Estornar ${t.description}`} title="Estornar" onClick={() => setDialog({ kind: 'reverse', tx: t })}><Undo2 size={16} /></button>}
@@ -233,8 +253,8 @@ export function TransactionsPage() {
 
       <RecurringPanel />
 
-      <Dialog open={dialog?.kind === 'form'} onClose={() => setDialog(null)} title={dialog?.kind === 'form' && dialog.tx ? 'Editar transação' : 'Nova transação'}>
-        {dialog?.kind === 'form' && <TransactionForm initial={dialog.tx} defaultType={dialog.type} onSubmit={saveForm} onCancel={() => setDialog(null)} />}
+      <Dialog open={dialog?.kind === 'form'} onClose={() => setDialog(null)} title={dialog?.kind === 'form' && dialog.tx ? 'Editar transação' : dialog?.kind === 'form' && dialog.template ? 'Repetir lançamento' : 'Nova transação'}>
+        {dialog?.kind === 'form' && <TransactionForm initial={dialog.tx} template={dialog.template} defaultType={dialog.type} onSubmit={saveForm} onCancel={() => setDialog(null)} />}
       </Dialog>
       <Dialog open={dialog?.kind === 'transfer'} onClose={() => setDialog(null)} title="Transferir entre contas">
         {dialog?.kind === 'transfer' && <TransferForm onCancel={() => setDialog(null)} onSubmit={async (input) => { await m.transfer.mutateAsync(input); toast.success('Transferência realizada.'); setDialog(null); }} />}

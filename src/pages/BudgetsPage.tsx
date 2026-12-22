@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, Plus, Trash2 } from 'lucide-react';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
 import { Field, SelectField } from '../components/Field';
 import { MonthSwitcher } from '../components/MonthSwitcher';
 import { categoryOptions } from '../hooks/useLookups';
 import { useBudgetMutations, useBudgets, useCategoryTree } from '../hooks/useResources';
 import { useToast } from '../hooks/useToast';
-import { formatBRL, currentMonth, parseBRL } from '../utils/format';
+import { formatBRL, formatMonth, currentMonth, parseBRL, plural, shiftMonth } from '../utils/format';
+import { budgetsToCopy } from '../utils/budget';
 import { errorMessage } from '../utils/forms';
 
 export function BudgetsPage() {
@@ -14,6 +15,9 @@ export function BudgetsPage() {
   const [categoryId, setCategoryId] = useState('');
   const [limitAmount, setLimitAmount] = useState('');
   const budgets = useBudgets(month);
+  const previousMonth = shiftMonth(month, -1);
+  const previous = useBudgets(previousMonth);
+  const [copying, setCopying] = useState(false);
   const categories = useCategoryTree(false);
   const mutations = useBudgetMutations();
   const toast = useToast();
@@ -31,6 +35,19 @@ export function BudgetsPage() {
       setLimitAmount('');
       toast.success('Orçamento salvo.');
     } catch (error) { toast.error(errorMessage(error)); }
+  };
+
+  const missing = budgets.data && previous.data
+    ? budgetsToCopy(previous.data, budgets.data, new Set(options.map((o) => o.value)))
+    : [];
+
+  const copyPrevious = async () => {
+    setCopying(true);
+    try {
+      for (const budget of missing) await mutations.save.mutateAsync({ categoryId: budget.categoryId, month, limitAmount: budget.limitAmount });
+      toast.success(`${plural(missing.length, 'limite copiado', 'limites copiados')}.`);
+    } catch (error) { toast.error(errorMessage(error)); }
+    finally { setCopying(false); }
   };
 
   const remove = async (id: string) => {
@@ -51,6 +68,11 @@ export function BudgetsPage() {
     </form>
 
     {categories.isError ? <InlineError message="Não foi possível carregar categorias." onRetry={() => void categories.refetch()} /> : null}
+    {missing.length > 0 && <div className="toolbar">
+      <button type="button" className="btn" disabled={copying} onClick={() => void copyPrevious()}>
+        <Copy size={16} aria-hidden="true" /> {copying ? 'Copiando…' : `Copiar ${plural(missing.length, 'limite', 'limites')} de ${formatMonth(previousMonth)}`}
+      </button>
+    </div>}
     {budgets.isLoading ? <InlineLoading label="Carregando orçamentos…" /> : budgets.isError ? <InlineError message="Não foi possível carregar os orçamentos." onRetry={() => void budgets.refetch()} /> : !budgets.data?.length ? (
       <section className="card"><EmptyState icon={<CheckCircle2 size={22} />} title="Nenhum orçamento neste mês"><p className="muted">Escolha uma categoria e defina um limite para começar.</p></EmptyState></section>
     ) : <ul className="budget-list">{budgets.data.map((budget) => {

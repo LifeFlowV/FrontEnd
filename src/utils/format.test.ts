@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentMonth, describeRecurrence, formatDate, formatDecimal, monthRange, parseBRL } from './format';
+import { currentMonth, describeRecurrence, formatDate, formatDecimal, monthRange, parseBRL, monthOfRange } from './format';
 
 describe('parseBRL', () => {
   it.each([['1.234,56', 1234.56], ['1234,5', 1234.5], ['1234', 1234], ['-250', -250], ['R$ 10,50', 10.5], ['1.234', 1234], ['0,99', 0.99]])('aceita %s', (input, expected) => {
@@ -33,5 +33,17 @@ describe('números e recorrência', () => {
     expect(describeRecurrence({ ...base, frequency: 'MONTHLY', monthDay: 10 })).toBe('Todo mês, no dia 10');
     expect(describeRecurrence({ ...base, frequency: 'MONTHLY', monthMode: 'LAST_BUSINESS_DAY' })).toBe('Último dia útil do mês');
     expect(describeRecurrence({ ...base, frequency: 'DAILY', interval: 2, until: '2026-12-31' })).toBe('A cada 2 dias (até 31/12/2026)');
+  });
+});
+
+describe('monthOfRange', () => {
+  it('reconhece um mês inteiro, inclusive fevereiro', () => {
+    expect(monthOfRange('2027-02-01', '2027-02-28')).toBe('2027-02');
+  });
+
+  it('não chama de mês um período personalizado ou vazio', () => {
+    expect(monthOfRange('2027-02-01', '2027-02-27')).toBeNull();
+    expect(monthOfRange('2027-01-01', '2027-02-28')).toBeNull();
+    expect(monthOfRange('', '')).toBeNull();
   });
 });
