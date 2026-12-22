@@ -22,7 +22,7 @@
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 /* Diálogo */
-.dialog { border: 1px solid var(--line); border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); box-shadow: var(--shadow-lg); background: var(--surface); color: var(--text); }
+.dialog { border: 1px solid var(--line); border-top: 7px solid var(--brand-haze); border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); box-shadow: var(--shadow-lg); background: var(--surface); color: var(--text); }
 .dialog::backdrop { background: rgba(10,11,22,.55); }
 .dialog-body { padding: 24px; background: var(--surface); color: var(--text); }
 .dialog-body h2 { color: var(--text); font-size: 1.2rem; margin-bottom: 14px; }
@@ -206,9 +206,10 @@
 .type-chip input:not(:checked) + span .type-dot { background: var(--line-strong) !important; }
 .type-chip input:focus-visible + span { outline: 3px solid var(--accent-text); outline-offset: 2px; }
 .calendar-card { padding: 12px; overflow-x: auto; }
-.calendar-card .fc { --fc-border-color: var(--line); --fc-page-bg-color: var(--surface); --fc-neutral-bg-color: var(--surface-2); --fc-list-event-hover-bg-color: var(--surface-2); --fc-today-bg-color: color-mix(in srgb, var(--accent) 9%, transparent); --fc-button-bg-color: var(--surface); --fc-button-text-color: var(--text); --fc-button-border-color: var(--line); --fc-button-hover-bg-color: var(--surface-2); --fc-button-hover-border-color: var(--line-strong); --fc-button-active-bg-color: var(--accent-soft); --fc-button-active-border-color: var(--accent-text); --fc-event-text-color: #fff; }
+.calendar-card .fc { --fc-border-color: var(--line); --fc-page-bg-color: var(--surface); --fc-neutral-bg-color: var(--surface-2); --fc-list-event-hover-bg-color: var(--surface-2); --fc-today-bg-color: color-mix(in srgb, var(--accent) 9%, transparent); --fc-button-bg-color: var(--surface); --fc-button-text-color: var(--text); --fc-button-border-color: var(--line); --fc-button-hover-bg-color: var(--surface-2); --fc-button-hover-border-color: var(--line-strong); --fc-button-active-bg-color: var(--accent); --fc-button-active-border-color: var(--accent); --fc-event-text-color: #fff; }
 .calendar-card .fc .fc-button { font-weight: 600; }
-.calendar-card .fc .fc-button-primary:not(:disabled).fc-button-active { color: var(--accent-text); }
+.calendar-card .fc .fc-button-primary:not(:disabled).fc-button-active { color: #fff; }
+.calendar-card .fc .fc-col-header-cell, .calendar-card .fc .fc-list-day-cushion { background: var(--accent-soft); }
 .calendar-card .fc .fc-toolbar-title { font-size: 1.15rem; }
 .calendar-card .fc .fc-toolbar-title::first-letter { text-transform: uppercase; }
 .fc-item { display: flex; align-items: center; gap: 4px; overflow: hidden; width: 100%; padding: 0 2px; font-size: .78rem; line-height: 1.25; }
@@ -240,7 +241,8 @@
 .month-switch > span { min-width: 140px; text-align: center; font-weight: 650; }
 
 /* Início */
-.hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: center; margin-bottom: 16px; padding: 24px 28px; border-radius: 20px; color: #fff; background: var(--brand-deep); background-image: radial-gradient(120% 140% at 0% 100%, rgba(143,128,255,.55), transparent 60%), radial-gradient(80% 90% at 100% 0%, rgba(143,128,255,.28), transparent 60%); }
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; align-items: center; margin: 10px 0 16px; padding: 40px 28px 24px; border-radius: 22px; color: #fff; background: linear-gradient(var(--brand-haze) 0 18px, transparent 18px), linear-gradient(160deg, color-mix(in srgb, var(--brand-mid) 70%, var(--brand)), var(--brand) 62%); }
+.hero::before { left: 34px; } .hero::after { right: 34px; }
 .hero h2 { margin: 0 0 4px; font-size: .95rem; font-weight: 600; color: rgba(255,255,255,.82); }
 .hero-value { margin: 0; font-size: 2.7rem; line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .hero-value.negative { color: #FFC3A3; }
@@ -296,7 +298,7 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
   .dash-columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 @media (max-width: 760px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 36px 20px 20px; }
   .hero-value { font-size: 2.2rem; }
   .summary-month { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .summary-month > :last-child { grid-column: 1 / -1; }
@@ -327,7 +329,7 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
 
 /* Celular: diálogo sobe de baixo; tabela de transações vira lista */
 @media (max-width: 640px) {
-  .dialog { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 92dvh; border-radius: 22px 22px 0 0; border-width: 1px 0 0; }
+  .dialog { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 92dvh; border-radius: 22px 22px 0 0; border-width: 7px 0 0; }
   .dialog-body { padding: 20px 16px calc(20px + var(--safe-b)); }
   .dialog-actions .btn { flex: 1; }
 

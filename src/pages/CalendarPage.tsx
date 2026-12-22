@@ -24,7 +24,7 @@ import { formatBRL, formatDate, toISODate } from '../utils/format';
 import { planLink } from '../utils/eventPlan';
 
 const TYPE_COLORS: Record<CalendarItemType, string> = {
-  TASK: '#4B3FD4', EVENT: '#0F6E8C', BILL: '#B4410B', RECURRING_BILL: '#8F5B00', DEBT_INSTALLMENT: '#B4234A', INVOICE_DUE: '#475569',
+  TASK: '#2A4BD7', EVENT: '#0F6E8C', BILL: '#B4410B', RECURRING_BILL: '#8F5B00', DEBT_INSTALLMENT: '#B4234A', INVOICE_DUE: '#475569',
 };
 const ALL_TYPES = Object.keys(TYPE_COLORS) as CalendarItemType[];
 const ROUTES: Partial<Record<CalendarItemType, string>> = { BILL: '/financas/transacoes', RECURRING_BILL: '/financas/transacoes', DEBT_INSTALLMENT: '/financas/dividas', INVOICE_DUE: '/financas/cartoes' };
@@ -64,7 +64,7 @@ export function CalendarPage() {
   const items = query.data ?? [];
 
   const events: FcEventInput[] = useMemo(() => items.map((i) => {
-    const color = i.type === 'BILL' && i.direction === 'IN' ? '#14704A' : TYPE_COLORS[i.type];
+    const color = i.type === 'BILL' && i.direction === 'IN' ? '#2F6E22' : TYPE_COLORS[i.type];
     const allDay = i.allDay || !i.startTime;
     return {
       id: i.id, title: i.title, allDay,

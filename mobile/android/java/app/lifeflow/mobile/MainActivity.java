@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
     settings.setDomStorageEnabled(true);
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
-    web.setBackgroundColor(0xFF4B3FD4);
+    web.setBackgroundColor(0xFF0224CE);
     web.addJavascriptInterface(new Bridge(), "LifeFlowNative");
     web.setWebChromeClient(new WebChromeClient() {
       // Sem isto o <input type="file"> (importar extrato) não abre nada dentro do app.

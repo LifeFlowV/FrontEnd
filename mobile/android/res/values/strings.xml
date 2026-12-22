@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">Cronograna</string>
-  <color name="brand">#4B3FD4</color>
+  <color name="brand">#0224CE</color>
   <color name="icon_bg">#0224CE</color>
   <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
     <item name="android:colorPrimary">@color/brand</item>
