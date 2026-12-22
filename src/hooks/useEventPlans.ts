@@ -24,7 +24,7 @@ export function useEventPlanMutations(target: PlanTarget) {
   return {
     addItem: useMutation({ mutationFn: (input: CostItemInput) => eventPlanService.addItem(target, input), onSuccess }),
     updateItem: useMutation({ mutationFn: (v: { id: string; input: CostItemInput }) => eventPlanService.updateItem(target, v.id, v.input), onSuccess }),
-    removeItem: useMutation({ mutationFn: (id: string) => eventPlanService.removeItem(target, id), onSuccess }),
+    removeItem: useMutation({ mutationFn: (id: string) => eventPlanService.removeItem(target, id), onSuccess: onMoney }),
     select: useMutation({ mutationFn: (id: string) => eventPlanService.select(target, id), onSuccess }),
     expense: useMutation({ mutationFn: (v: { id: string; input: ExpenseInput }) => eventPlanService.expense(target, v.id, v.input), onSuccess: onMoney }),
     linkCard: useMutation({ mutationFn: (v: { id: string; input: CardPurchaseLinkInput }) => eventPlanService.linkCard(target, v.id, v.input), onSuccess: onMoney }),
