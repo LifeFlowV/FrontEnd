@@ -40,6 +40,12 @@ on('POST', '/auth/password', () => fail('No modo demonstração não há senha p
 on('POST', '/auth/password/forgot', () => fail('O envio de e-mail não está disponível no modo demonstração.', undefined, 503));
 on('POST', '/auth/password/reset', () => fail('Este link não vale no modo demonstração.', undefined, 422));
 
+on('GET', '/user-data/export', ({ db }) => {
+  const { signedIn, userName, userEmail, ...data } = db;
+  return { format: 1, exportedAt: new Date().toISOString(), user: user(db), data };
+});
+on('POST', '/user-data/delete', () => fail('No modo demonstração não há conta para excluir.', 'password'));
+
 on('GET', '/actuator/health', () => ({ status: 'UP' }));
 
 // ---------- contas ----------
