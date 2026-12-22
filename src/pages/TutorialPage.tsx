@@ -23,8 +23,8 @@ const chapters = [
   {
     title: '4. Planeje tarefas e compromissos',
     text: 'O Calendário reúne tarefas, eventos e vencimentos financeiros. Tarefas podem ter data, horário, prioridade, etiquetas, subtarefas e recorrência. Eventos registram compromissos e podem avisar sobre conflitos de horário.',
-    links: [{ label: 'Calendário', to: '/agenda/calendario' }, { label: 'Tarefas', to: '/agenda/tarefas' }],
-    tips: ['Use prioridades para destacar o que precisa de atenção primeiro.', 'Marque tarefas como concluídas para acompanhar seu histórico.', 'Configure recorrência para compromissos e tarefas repetidos.'],
+    links: [{ label: 'Calendário', to: '/agenda/calendario' }, { label: 'Tarefas', to: '/agenda/tarefas' }, { label: 'Custos de eventos', to: '/agenda/custos' }],
+    tips: ['Use prioridades para destacar o que precisa de atenção primeiro.', 'Marque tarefas como concluídas para acompanhar seu histórico.', 'Configure recorrência para compromissos e tarefas repetidos.', 'Em Custos de eventos, estime o gasto de um compromisso e guarde dinheiro para ele.'],
   },
   {
     title: '5. Automatize obrigações recorrentes',

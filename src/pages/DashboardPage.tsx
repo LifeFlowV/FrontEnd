@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { InlineError, InlineLoading } from '../components/ScreenMessage';
 import { ChartCard, IncomeExpenseChart, LineSeries, PieByName, HorizontalBars, monthLabel } from '../features/charts/Charts';
 import { useAuth } from '../hooks/useAuth';
+import { useEventPlansOverview } from '../hooks/useEventPlans';
 import { useBudgets, useDashboard } from '../hooks/useResources';
 import { api } from '../services/api';
 import { currentMonth, formatBRL, formatDate, formatLongDate, monthRange } from '../utils/format';
@@ -19,6 +20,7 @@ export function DashboardPage() {
   const [month, setMonth] = useState(currentMonth());
   const dash = useDashboard(month);
   const budgets = useBudgets(month);
+  const plans = useEventPlansOverview().data;
   const health = useQuery({ queryKey: ['health'], queryFn: () => api<{ status: string }>('/actuator/health') });
   const d = dash.data;
   const range = useMemo(() => { const [y, m] = month.split('-').map(Number); return monthRange(new Date(y, m - 1, 1)); }, [month]);
@@ -43,6 +45,7 @@ export function DashboardPage() {
           <h2 className="section-title">Finanças</h2>
           <section className="summary-grid" aria-label="Indicadores financeiros">
             <Stat label="Saldo consolidado" value={formatBRL(d.consolidatedBalance)} tone={d.consolidatedBalance < 0 ? 'neg' : undefined} to="/financas/contas" hint="Contas ativas, hoje" />
+            {plans && plans.events.length > 0 && <Stat label="Guardado para eventos" value={formatBRL(plans.totalHeld)} to="/agenda/custos" hint={`Disponível fora da reserva: ${formatBRL(plans.available)}`} />}
             <Stat label="Receitas do mês" value={formatBRL(d.monthIncome)} tone="pos" to={txLink('&type=INCOME&status=SETTLED')} />
             <Stat label="Despesas do mês" value={formatBRL(d.monthExpense)} tone="neg" to={txLink('&type=EXPENSE&status=SETTLED')} hint="Inclui parcelas de cartão do mês" />
             <Stat label="Resultado do mês" value={formatBRL(d.monthResult)} tone={d.monthResult < 0 ? 'neg' : 'pos'} />

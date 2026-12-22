@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, BarChart3, BookOpen, CalendarDays, CreditCard, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
+  ArrowLeftRight, BarChart3, BookOpen, Calculator, CalendarDays, CreditCard, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -50,6 +50,11 @@ export const modules: ModuleDef[] = [
     features: ['Subtarefas e checklists', 'Prioridades e status', 'Eventos com aviso de conflito'],
   },
   {
+    key: 'custos', path: 'agenda/custos', label: 'Custos de eventos', icon: Calculator,
+    summary: 'Estime o gasto de um compromisso e guarde o dinheiro antes da data.',
+    features: ['Estimativa por item e alternativas', 'Reserva sem mexer no saldo das contas', 'Planejado × pago'],
+  },
+  {
     key: 'relatorios', path: 'relatorios', label: 'Relatórios', icon: BarChart3,
     summary: 'Gráficos e filtros sobre seus dados financeiros e de produtividade.',
     features: ['Receitas × despesas', 'Gastos por categoria e forma de pagamento', 'Taxa de conclusão de tarefas'],
@@ -76,7 +81,7 @@ export type NavEntry =
 export const mainNav: NavEntry[] = [
   { kind: 'link', key: 'visao-geral', label: 'Visão geral', icon: LayoutDashboard, to: '/', end: true },
   { kind: 'group', key: 'financas', label: 'Finanças', icon: Wallet, items: ['transacoes', 'contas', 'cartoes', 'dividas', 'orcamentos'].map(byKey) },
-  { kind: 'group', key: 'agenda', label: 'Agenda', icon: CalendarDays, items: ['calendario', 'tarefas'].map(byKey) },
+  { kind: 'group', key: 'agenda', label: 'Agenda', icon: CalendarDays, items: ['calendario', 'tarefas', 'custos'].map(byKey) },
   { kind: 'link', key: 'relatorios', label: 'Relatórios', icon: BarChart3, to: `/${byKey('relatorios').path}` },
   { kind: 'link', key: 'tutorial', label: 'Tutorial', icon: BookOpen, to: '/tutorial' },
 ];
