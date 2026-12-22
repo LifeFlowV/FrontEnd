@@ -132,10 +132,10 @@ export function TransactionsPage() {
           <p className="muted">O saldo das contas muda quando a transação é marcada como paga ou recebida.</p>
         </div>
         <div className="toolbar">
-          <button className="btn" onClick={() => void exportTransactions()} disabled={exporting} title="Exporta todas as transações que correspondem aos filtros atuais"><Download size={16} aria-hidden="true" /> {exporting ? 'Exportando…' : 'Exportar CSV'}</button>
           <button className="btn btn-primary" onClick={() => setDialog({ kind: 'form', type: 'EXPENSE' })}><Plus size={18} aria-hidden="true" /> Nova transação</button>
-          <Link className="btn" to="/financas/importar"><FileUp size={16} aria-hidden="true" /> Importar extrato</Link>
           <button className="btn" onClick={() => setDialog({ kind: 'transfer' })}><ArrowLeftRight size={16} aria-hidden="true" /> Transferir</button>
+          <Link className="btn" to="/financas/importar"><FileUp size={16} aria-hidden="true" /> Importar extrato</Link>
+          <button className="btn" onClick={() => void exportTransactions()} disabled={exporting} title="Exporta todas as transações que correspondem aos filtros atuais"><Download size={16} aria-hidden="true" /> {exporting ? 'Exportando…' : 'Exportar CSV'}</button>
         </div>
       </header>
 

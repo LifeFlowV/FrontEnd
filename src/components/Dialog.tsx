@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface DialogProps { open: boolean; onClose: () => void; title: string; children: ReactNode }
@@ -28,6 +29,8 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
         <div className="dialog-body">
           <h2 id={titleId}>{title}</h2>
           {children}
+          {/* Depois do conteúdo de propósito: ao abrir, o foco vai para o primeiro campo, não para o X. */}
+          <button type="button" className="icon-btn dialog-close" aria-label="Fechar janela" onClick={onClose}><X size={20} aria-hidden="true" /></button>
         </div>
       )}
     </dialog>
