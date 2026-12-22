@@ -82,7 +82,7 @@ export const useTransactionSummary = (filters: TransactionFilters) =>
 /** Qualquer alteração financeira invalida saldos, listas, faturas, dívidas, calendário e dashboard. */
 function useInvalidateFinance() {
   const queryClient = useQueryClient();
-  return () => Promise.all(['transactions', 'accounts', 'dashboard', 'reports', 'calendar', 'invoices', 'cards', 'debts', 'event-plans'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['transactions', 'accounts', 'dashboard', 'reports', 'calendar', 'invoices', 'cards', 'debts', 'event-plans', 'reminders'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useTransactionMutations() {
@@ -161,7 +161,7 @@ export const useRecurringBills = () => useQuery({ queryKey: ['recurring', 'list'
 /** Tarefas, eventos e itens financeiros aparecem juntos: qualquer alteração invalida todas as visões. */
 function useInvalidateAgenda() {
   const queryClient = useQueryClient();
-  return () => Promise.all(['tasks', 'events', 'calendar', 'dashboard', 'reports', 'recurring', 'transactions', 'accounts', 'event-plans'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['tasks', 'events', 'calendar', 'dashboard', 'reports', 'recurring', 'transactions', 'accounts', 'event-plans', 'reminders'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useAgendaMutations() {

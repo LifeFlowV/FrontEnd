@@ -21,6 +21,7 @@ import { modules, type ModuleDef } from './routes/modules';
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const EventPlansPage = lazy(() => import('./pages/EventPlansPage').then((m) => ({ default: m.EventPlansPage })));
+const RemindersPage = lazy(() => import('./pages/RemindersPage').then((m) => ({ default: m.RemindersPage })));
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 
 function pageFor(m: ModuleDef) {
@@ -32,6 +33,7 @@ function pageFor(m: ModuleDef) {
     case 'orcamentos': return <BudgetsPage />;
     case 'calendario': return <CalendarPage />;
     case 'custos': return <EventPlansPage />;
+    case 'lembretes': return <RemindersPage />;
     case 'relatorios': return <ReportsPage />;
     case 'tarefas': return <TasksPage />;
     case 'categorias': return <CategoriesPage />;

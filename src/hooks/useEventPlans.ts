@@ -16,7 +16,7 @@ export function useEventPlanMutations(eventId: string) {
   };
   const onExpense = async (plan: EventPlan) => {
     await onSuccess(plan);
-    await Promise.all(['transactions', 'accounts', 'dashboard', 'reports', 'calendar', 'budgets'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+    await Promise.all(['transactions', 'accounts', 'dashboard', 'reports', 'calendar', 'budgets', 'reminders'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
   };
   return {
     addItem: useMutation({ mutationFn: (input: CostItemInput) => eventPlanService.addItem(eventId, input), onSuccess }),

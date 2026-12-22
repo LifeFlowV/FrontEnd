@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, BarChart3, BookOpen, Calculator, CalendarDays, CreditCard, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
+  ArrowLeftRight, BarChart3, Bell, BookOpen, Calculator, CalendarDays, CreditCard, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -53,6 +53,10 @@ export const modules: ModuleDef[] = [
     key: 'custos', path: 'agenda/custos', label: 'Custos de eventos', icon: Calculator,
     summary: 'Estime o gasto de um compromisso e guarde o dinheiro antes da data.',
     features: ['Estimativa por item e alternativas', 'Reserva sem mexer no saldo das contas', 'Planejado × pago'],
+  },
+  {
+    key: 'lembretes', path: 'lembretes', label: 'Lembretes', icon: Bell,
+    summary: 'Avisos de compromissos, tarefas e contas a vencer.',
   },
   {
     key: 'relatorios', path: 'relatorios', label: 'Relatórios', icon: BarChart3,

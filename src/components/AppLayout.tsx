@@ -6,6 +6,7 @@ import { Dialog } from './Dialog';
 import { Logo } from './Logo';
 import { NavGroup } from './NavGroup';
 import { ProfileMenu } from './ProfileMenu';
+import { ReminderBell } from './ReminderBell';
 
 export function AppLayout() {
   const location = useLocation();
@@ -62,6 +63,7 @@ export function AppLayout() {
             </ul>
           </nav>
 
+          <ReminderBell />
           <ProfileMenu />
         </div>
       </header>
