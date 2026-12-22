@@ -1,7 +1,7 @@
 import { InlineError, InlineLoading } from '../../components/ScreenMessage';
 import { useAuth } from '../../hooks/useAuth';
 import { useNotificationPreference } from '../../hooks/useBrowserNotifications';
-import { isNativeApp } from '../../mobile/native';
+import { isNativeApp, testNativeNotification } from '../../mobile/native';
 import { useReminderMutations, useReminderSettings } from '../../hooks/useReminders';
 import { useToast } from '../../hooks/useToast';
 import type { ReminderSettings } from '../../types/reminder';
@@ -51,7 +51,14 @@ export function ReminderSettingsPanel() {
         )}
 
       {isNativeApp() ? (
-        <p className="muted small">No app para Android os avisos chegam como notificações do celular, mesmo com o app fechado, às 9h e uma hora antes do que tem horário.</p>
+        <>
+          <p className="muted small">No app para Android os avisos chegam como notificações do celular, mesmo com o app fechado: às 9h e uma hora antes do que tem horário. O Android pode atrasar alguns minutos para poupar bateria.</p>
+          <button type="button" className="btn" onClick={() => toast.success(testNativeNotification()
+            ? 'Aviso de teste agendado. Feche o app: ele chega em cerca de 1 minuto.'
+            : 'Permita as notificações na pergunta do Android e toque de novo.')}>
+            Testar aviso no celular
+          </button>
+        </>
       ) : (
         <>
           <label className="check">

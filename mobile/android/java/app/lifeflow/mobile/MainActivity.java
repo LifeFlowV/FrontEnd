@@ -3,7 +3,6 @@ package app.lifeflow.mobile;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -85,7 +84,27 @@ public class MainActivity extends Activity {
     });
     web.setFitsSystemWindows(true);
     setContentView(web);
-    if (state == null || web.restoreState(state) == null) web.loadUrl(startUrl);
+    if (state == null || web.restoreState(state) == null) web.loadUrl(urlFor(getIntent()));
+  }
+
+  /** Toque num aviso: abre direto a tela de lembretes. */
+  private String urlFor(Intent intent) {
+    Uri data = intent.getData();
+    if (data == null || !"lifeflow".equals(data.getScheme())) return startUrl;
+    return Uri.parse(startUrl).buildUpon().path("/lembretes").toString();
+  }
+
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    if (intent.getData() != null) web.loadUrl(urlFor(intent));
+  }
+
+  @Override
+  protected void onPause() {
+    // última chance de atualizar os avisos antes de o app sair da tela
+    web.evaluateJavascript("window.dispatchEvent(new Event('lifeflow:sync'))", null);
+    super.onPause();
   }
 
   /** Rotas do app (sem extensão) devolvem o index.html, como o servidor do site faz. */
@@ -126,6 +145,12 @@ public class MainActivity extends Activity {
   }
 
   @Override
+  public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+    // acabou de permitir: reagenda o que já estava esperando
+    if (Reminders.allowed(this)) Reminders.schedule(this);
+  }
+
+  @Override
   protected void onSaveInstanceState(Bundle state) {
     super.onSaveInstanceState(state);
     web.saveState(state);
@@ -136,16 +161,33 @@ public class MainActivity extends Activity {
     @JavascriptInterface
     public void scheduleReminders(final String json) {
       Reminders.save(MainActivity.this, json);
-      final int count = Reminders.schedule(MainActivity.this);
-      if (count > 0 && Build.VERSION.SDK_INT >= 33) {
-        runOnUiThread(new Runnable() {
-          @Override
-          public void run() {
-            String permission = "android.permission.POST_NOTIFICATIONS";
-            if (checkSelfPermission(permission) != 0) requestPermissions(new String[] {permission}, 1);
-          }
-        });
+      if (Reminders.schedule(MainActivity.this) > 0) askPermission();
+    }
+
+    @JavascriptInterface
+    public void clearReminders() {
+      Reminders.clear(MainActivity.this);
+    }
+
+    /** Devolve false quando ainda falta a permissão de notificações (nesse caso, pede). */
+    @JavascriptInterface
+    public boolean testNotification() {
+      if (!Reminders.allowed(MainActivity.this)) {
+        askPermission();
+        return false;
       }
+      Reminders.test(MainActivity.this);
+      return true;
+    }
+
+    private void askPermission() {
+      if (Reminders.allowed(MainActivity.this)) return;
+      runOnUiThread(new Runnable() {
+        @Override
+        public void run() {
+          requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
+      });
     }
 
     @JavascriptInterface

@@ -875,7 +875,7 @@ function reminders(db: Db, ahead = 0) {
   return { today: now, items, dismissed };
 }
 
-on('GET', '/reminders', ({ db, q }) => reminders(db, Number(q.get('ahead') ?? 0)));
+on('GET', '/reminders', ({ db, q }) => (db.signedIn ? reminders(db, Number(q.get('ahead') ?? 0)) : fail('Não autenticado.', undefined, 401)));
 on('GET', '/reminders/settings', ({ db }) => db.reminderSettings);
 on('PUT', '/reminders/settings', ({ db, body }) => Object.assign(db.reminderSettings, body));
 on('POST', '/reminders/dismissals', ({ db, body }) => { db.dismissedReminders.push(...body.keys); });

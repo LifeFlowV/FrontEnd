@@ -4,10 +4,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Os alarmes somem quando o aparelho reinicia; aqui eles são recriados. */
+/** Os alarmes somem quando o aparelho reinicia ou o app é atualizado; aqui eles são recriados. */
 public class BootReceiver extends BroadcastReceiver {
   @Override
   public void onReceive(Context context, Intent intent) {
-    if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) Reminders.schedule(context);
+    String action = intent.getAction();
+    if (Intent.ACTION_BOOT_COMPLETED.equals(action) || "android.intent.action.MY_PACKAGE_REPLACED".equals(action)) {
+      Reminders.schedule(context);
+    }
   }
 }
