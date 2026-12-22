@@ -1,11 +1,13 @@
 import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
-import { GuestRoute, ProtectedRoute } from './components/RouteGuards';
+import { GuestRoute, ProtectedRoute, SessionReadyRoute } from './components/RouteGuards';
 import { AccountsPage } from './pages/AccountsPage';
 import { BudgetsPage } from './pages/BudgetsPage';
 import { CardsPage } from './pages/CardsPage';
 import { DebtsPage } from './pages/DebtsPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { CategoriesPage } from './pages/CategoriesPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModulePage } from './pages/ModulePage';
@@ -45,6 +47,10 @@ export default function App() {
       <Route element={<GuestRoute />}>
         <Route path="/entrar" element={<LoginPage />} />
         <Route path="/cadastro" element={<RegisterPage />} />
+        <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
+      </Route>
+      <Route element={<SessionReadyRoute />}>
+        <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>

@@ -25,6 +25,14 @@ function readCookie(name: string): string | undefined {
     ?.split('=')[1];
 }
 
+const unauthorizedListeners = new Set<() => void>();
+
+/** Chamado quando o servidor recusa a sessão (expirou ou foi encerrada em outro aparelho). */
+export function onUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener);
+  return () => void unauthorizedListeners.delete(listener);
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -55,6 +63,7 @@ export async function api<T>(path: string, { method = 'GET', body }: RequestOpti
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status === 401 && path !== '/auth/login') unauthorizedListeners.forEach((listener) => listener());
     const fallback =
       response.status === 403
         ? 'Sua sessão de segurança expirou. Recarregue a página e tente novamente.'
