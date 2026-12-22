@@ -14,15 +14,17 @@ export function ProtectedRoute() {
   const { user } = useAuth();
   const location = useLocation();
   if (gate) return gate;
-  if (!user) return <Navigate to="/entrar" replace state={{ from: location.pathname }} />;
+  if (!user) return <Navigate to="/entrar" replace state={{ from: location.pathname + location.search }} />;
   return <Outlet />;
 }
 
 export function GuestRoute() {
   const gate = useAuthGate();
   const { user } = useAuth();
+  const location = useLocation();
   if (gate) return gate;
-  if (user) return <Navigate to="/" replace />;
+  // Assim que o login termina, quem redireciona é esta guarda: ela precisa levar à página que a pessoa pediu.
+  if (user) return <Navigate to={(location.state as { from?: string } | null)?.from ?? '/'} replace />;
   return <Outlet />;
 }
 
