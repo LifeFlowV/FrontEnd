@@ -49,6 +49,14 @@ export function monthRange(date: Date = new Date()): { from: string; to: string 
 
 export const toISODate = iso;
 
+/** "AAAA-MM" quando o período é exatamente um mês inteiro; senão, null. */
+export function monthOfRange(from: string, to: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return null;
+  const [y, m] = from.split('-').map(Number);
+  const range = monthRange(new Date(y, m - 1, 1));
+  return range.from === from && range.to === to ? from.slice(0, 7) : null;
+}
+
 const WEEKDAY_SHORT: Record<string, string> = { MONDAY: 'seg', TUESDAY: 'ter', WEDNESDAY: 'qua', THURSDAY: 'qui', FRIDAY: 'sex', SATURDAY: 'sáb', SUNDAY: 'dom' };
 
 /** Texto legível da regra de repetição (ex.: "Toda semana: seg, qua, sex"). */

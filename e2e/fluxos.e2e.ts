@@ -135,3 +135,35 @@ test('importar um extrato e desfazer', async ({ page }) => {
   const { content } = await api<{ content: { reversed: boolean; reversalOfId: string | null }[] }>(page, 'GET', '/transactions?size=20');
   expect(content.filter((t) => t.reversed || t.reversalOfId)).toHaveLength(4);
 });
+
+test('repetir um lançamento e trocar de mês', async ({ page }) => {
+  const account = await newPerson(page);
+  await api(page, 'POST', '/transactions', { type: 'EXPENSE', description: 'Academia do teste', amount: 89.9, competenceDate: today(), dueDate: null, accountId: account.id, categoryId: null, paymentMethodId: null, settled: true, settledDate: today(), notes: 'plano mensal', tagIds: [] });
+  await page.goto('/financas/transacoes');
+  await page.getByRole('button', { name: 'Repetir Academia do teste' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Repetir lançamento' });
+  await expect(dialog.getByLabel('Descrição')).toHaveValue('Academia do teste');
+  await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('89,90');
+  await expect(dialog.getByLabel('Observações (opcional)')).toHaveValue('plano mensal');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('row', { name: /Academia do teste/ })).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Mês anterior' }).click();
+  await expect(page.getByRole('heading', { name: 'Nenhuma transação neste filtro' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mês atual' }).click();
+  await expect(page.getByRole('row', { name: /Academia do teste/ })).toHaveCount(2);
+});
+
+test('copiar os limites do mês anterior', async ({ page }) => {
+  await newPerson(page);
+  const tree = await api<{ id: string; type: string; active: boolean }[]>(page, 'GET', '/categories');
+  const category = tree.find((c) => c.active && c.type === 'EXPENSE')!;
+  const [y, m] = today().split('-').map(Number);
+  const previous = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+  await api(page, 'PUT', '/budgets', { categoryId: category.id, month: previous, limitAmount: 750 });
+  await page.goto('/financas/orcamentos');
+  await page.getByRole('button', { name: /Copiar 1 limite de/ }).click();
+  await expect(page.getByText('Limite: R$')).toContainText('750,00');
+  await expect(page.getByRole('button', { name: /Copiar 1 limite de/ })).toBeHidden();
+});
