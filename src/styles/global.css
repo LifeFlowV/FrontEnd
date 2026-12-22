@@ -119,6 +119,17 @@ button { font: inherit; color: inherit; }
 .auth-card { width: 100%; max-width: 400px; }
 .auth-switch { margin-top: 18px; text-align: center; }
 .auth-forgot { margin: -6px 0 14px; text-align: right; font-size: .9rem; }
+.auth-legal { margin: 14px 0 0; text-align: center; font-size: .85rem; }
+
+/* Política de privacidade e termos: texto corrido, com as listas marcadas. */
+.legal { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; padding-top: calc(24px + env(safe-area-inset-top)); overflow-wrap: break-word; }
+.legal-head { margin-bottom: 16px; }
+.legal-head .brand { text-decoration: none; color: inherit; }
+.legal h2 { margin-top: 28px; }
+.legal p { margin: 0 0 12px; }
+.legal ul { list-style: disc; padding-left: 20px; margin: 0 0 12px; }
+.legal li { margin-bottom: 6px; }
+.legal-foot { text-align: center; }
 
 /* Estrutura: menu lateral no computador */
 .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
