@@ -93,7 +93,8 @@ function Overview({ open }: { open: (eventId: string, occurrence: string | null)
             <div className="card stat"><span className="muted small">Saldo das contas</span><strong className={data.consolidatedBalance < 0 ? 'neg' : undefined}>{formatBRL(data.consolidatedBalance)}</strong></div>
             <div className="card stat"><span className="muted small">Guardado para eventos</span><strong>{formatBRL(data.totalHeld)}</strong></div>
             <div className="card stat"><span className="muted small">Disponível</span><strong className={data.available < 0 ? 'neg' : 'pos'}>{formatBRL(data.available)}</strong>
-              {data.available < 0 && <span className="small neg">Você guardou mais do que há nas contas.</span>}</div>
+              {data.available < 0 && <span className="small neg">Você guardou mais do que há nas contas.</span>}
+              {(data.goalsSaved ?? 0) > 0 && <span className="small muted">Já sem os {formatBRL(data.goalsSaved ?? 0)} das <Link to="/financas/metas">metas</Link></span>}</div>
             <div className="card stat"><span className="muted small">Falta guardar</span><strong>{formatBRL(data.totalToReserve)}</strong></div>
           </section>
           <ul className="budget-list">{data.events.map((e) => <PlanCard key={planKey(e.eventId, e.occurrenceDate)} plan={e} />)}</ul>

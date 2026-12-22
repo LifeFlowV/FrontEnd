@@ -57,8 +57,9 @@ export function DashboardPage() {
   const heldInBills = plans.data?.totalHeldInBills ?? 0;
   const held = heldOutsideBills(plans.data?.totalHeld ?? 0, heldInBills);
   const earlierOverdue = openOutTotal(earlier.data ?? []);
+  const goalsSaved = plans.data?.goalsSaved ?? 0;
   const heroReady = !!d && plans.isSuccess && earlier.isSuccess;
-  const free = heroReady ? freeThisMonth({ balance: d.consolidatedBalance, held, billsToPay: d.billsToPay, earlierOverdue }) : 0;
+  const free = heroReady ? freeThisMonth({ balance: d.consolidatedBalance, held, goals: goalsSaved, billsToPay: d.billsToPay, earlierOverdue }) : 0;
   const nextPlans = (plans.data?.events ?? []).filter((e) => e.status === 'SCHEDULED' && e.daysUntil >= 0).sort((a, b) => a.daysUntil - b.daysUntil).slice(0, 3);
 
   return (
@@ -87,6 +88,7 @@ export function DashboardPage() {
               <dl className="hero-math">
                 <div><dt><Link to="/financas/contas">Saldo nas contas</Link></dt><dd>{formatBRL(d.consolidatedBalance)}</dd></div>
                 <div><dt><Link to="/agenda/custos">Guardado para eventos</Link></dt><dd>− {formatBRL(held)}</dd></div>
+                {goalsSaved > 0 && <div><dt><Link to="/financas/metas">Guardado em metas</Link></dt><dd>− {formatBRL(goalsSaved)}</dd></div>}
                 <div><dt><Link to="/agenda/calendario">A pagar neste mês</Link></dt><dd>− {formatBRL(d.billsToPay)}</dd></div>
                 {earlierOverdue > 0 && <div><dt><Link to="/agenda/calendario">Atrasadas de meses anteriores</Link></dt><dd>− {formatBRL(earlierOverdue)}</dd></div>}
               </dl>
