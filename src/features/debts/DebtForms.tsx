@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Field, SelectField } from '../../components/Field';
@@ -74,19 +74,28 @@ export function DebtForm({ onSubmit, onCancel }: { onSubmit: (i: DebtInput) => P
   );
 }
 
+/** O que quita a parcela: o que falta, mais a multa, menos o desconto (em centavos, sem erro de arredondamento). */
+const amountToPay = (remaining: number, fee: number, discount: number) =>
+  Math.max(0, Math.round(remaining * 100) + Math.round(fee * 100) - Math.round(discount * 100)) / 100;
+
 const paySchema = z.object({ amount: money('Informe um valor maior que zero.'), accountId: z.string().min(1, 'Escolha a conta.'), paidDate: z.string().min(1, 'Informe a data.'), lateFee: optMoney, discount: optMoney, notes: z.string().max(255, 'Máximo de 255 caracteres.') });
 type PayData = z.infer<typeof paySchema>;
 
 export function PayInstallmentForm({ debt, installment, onSubmit, onCancel }: { debt: Debt; installment: DebtInstallment; onSubmit: (i: PayInstallmentInput) => Promise<void>; onCancel: () => void }) {
   const { accounts } = useLookups();
   const [formError, setFormError] = useState<string>();
-  const { register, handleSubmit, setError, watch, formState: { errors, isSubmitting } } = useForm<PayData>({
+  const { register, handleSubmit, setError, watch, setValue, formState: { errors, isSubmitting, dirtyFields } } = useForm<PayData>({
     resolver: zodResolver(paySchema),
-    defaultValues: { amount: formatDecimal(installment.remaining), accountId: accounts[0]?.id ?? '', paidDate: todayISO(), lateFee: installment.suggestedPenalty > 0 ? formatDecimal(installment.suggestedPenalty) : '', discount: '', notes: '' },
+    defaultValues: { amount: formatDecimal(amountToPay(installment.remaining, installment.suggestedPenalty, 0)), accountId: accounts[0]?.id ?? '', paidDate: todayISO(), lateFee: installment.suggestedPenalty > 0 ? formatDecimal(installment.suggestedPenalty) : '', discount: '', notes: '' },
   });
   const fee = parseBRL(watch('lateFee') ?? '') ?? 0;
   const discount = parseBRL(watch('discount') ?? '') ?? 0;
-  const due = installment.remaining + fee - discount;
+  const due = amountToPay(installment.remaining, fee, discount);
+  // O valor acompanha a multa e o desconto até a pessoa digitar outro: sem isso, a multa ficava sobrando como dívida.
+  const typedAmount = dirtyFields.amount;
+  useEffect(() => {
+    if (!typedAmount) setValue('amount', formatDecimal(due));
+  }, [due, typedAmount, setValue]);
   const submit = handleSubmit(async (d) => {
     setFormError(undefined);
     try { await onSubmit({ accountId: d.accountId, amount: parseBRL(d.amount) ?? 0, paidDate: d.paidDate, lateFee: d.lateFee.trim() ? parseBRL(d.lateFee) : null, discount: d.discount.trim() ? parseBRL(d.discount) : null, notes: d.notes.trim() || null }); }

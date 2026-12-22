@@ -416,7 +416,7 @@ function installmentView(i: DebtInstallment) {
   const totalDue = money(i.principal + i.interest + i.adjustment);
   const remaining = money(Math.max(0, totalDue - i.paid));
   const status = remaining === 0 ? 'PAID' : i.dueDate < today() ? 'OVERDUE' : i.paid > 0 ? 'PARTIAL' : 'OPEN';
-  return { ...i, totalDue, remaining, status, suggestedPenalty: status === 'OVERDUE' ? money(remaining * 0.02) : 0 };
+  return { ...i, totalDue, remaining, status, suggestedPenalty: status === 'OVERDUE' && i.adjustment <= 0 ? money(remaining * 0.02) : 0 };
 }
 
 function debtView(d: Debt) {
