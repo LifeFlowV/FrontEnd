@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LinePreview, LineStatus, StatementLine } from '../types/statement';
-import { defaultChoice, invert, toEntries, type Choices } from './statementReview';
+import { defaultChoice, invert, toEntries, undoText, type Choices } from './statementReview';
 
 const line = (ref: string, amount = -10): StatementLine => ({ ref, date: '2026-03-05', amount, description: `Linha ${ref}` });
 const info = (ref: string, status: LineStatus): LinePreview => ({ ref, status, matchId: 'm1', matchDescription: 'x', matchDate: '2026-03-04', suggestedCategoryId: 'cat' });
@@ -25,5 +25,10 @@ describe('conferência do extrato', () => {
 
   it('inverter o sinal mantém a identificação', () => {
     expect(invert([line('a', -5)])).toEqual([line('a', 5)]);
+  });
+
+  it('descreve o que desfazer faz', () => {
+    expect(undoText(2, 1)).toBe('2 lançamentos apagados e 1 conta de volta a prevista');
+    expect(undoText(0, 0)).toBe('nada a mudar');
   });
 });

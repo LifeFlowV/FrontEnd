@@ -50,7 +50,11 @@ export interface Db {
   recurring: Recurring[]; costItems: CostItem[]; reserves: Reserve[];
   reminderSettings: { eventsEnabled: boolean; eventDays: number; tasksEnabled: boolean; taskDays: number; billsEnabled: boolean; billDays: number };
   dismissedReminders: string[];
+  imports?: DemoImport[];
 }
+
+/** Histórico das importações; {@code snapshot} é o lançamento como ficou, para saber se mudou depois. */
+export interface DemoImport { id: string; accountId: string; createdAt: string; created: number; settled: number; items: { txId: string; settledPlanned: boolean; recurringId: string | null; snapshot: string }[] }
 
 const KEY = 'lifeflow:demo:v1';
 

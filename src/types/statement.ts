@@ -24,4 +24,19 @@ export interface ImportEntry {
   matchDate: string | null;
 }
 
-export interface ImportResult { created: number; settled: number; skipped: number }
+export interface ImportResult { importId: string | null; created: number; settled: number; skipped: number }
+
+/** Uma importação recente e o que aconteceria se fosse desfeita. */
+export interface ImportSummary {
+  id: string;
+  accountId: string;
+  accountName: string;
+  createdAt: string;
+  created: number;
+  settled: number;
+  toRemove: number;
+  toReopen: number;
+  changed: { description: string; amount: number; date: string }[];
+}
+
+export interface UndoResult { removed: number; reopened: number; kept: number }

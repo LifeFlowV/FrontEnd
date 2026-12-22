@@ -70,9 +70,12 @@ describe('servidor de demonstração', () => {
     const [account] = await call('/accounts?includeArchived=false');
     const line = { ref: 'ofx:demo-1', date: new Date().toLocaleDateString('en-CA'), amount: -12.34, description: 'Linha do extrato' };
     const body = { accountId: account.id, entries: [{ line, action: 'CREATE', categoryId: null, matchId: null, matchDate: null }] };
-    await expect(call('/imports', 'POST', body)).resolves.toEqual({ created: 1, settled: 0, skipped: 0 });
-    await expect(call('/imports', 'POST', body)).resolves.toEqual({ created: 0, settled: 0, skipped: 1 });
+    const done = await call('/imports', 'POST', body);
+    expect(done).toMatchObject({ created: 1, settled: 0, skipped: 0 });
+    await expect(call('/imports', 'POST', body)).resolves.toMatchObject({ created: 0, settled: 0, skipped: 1 });
     const preview = await call('/imports/preview', 'POST', { accountId: account.id, lines: [line] });
     expect(preview.lines[0].status).toBe('IMPORTED');
+    await expect(call(`/imports/${done.importId}/undo`, 'POST')).resolves.toEqual({ removed: 1, reopened: 0, kept: 0 });
+    await expect(call('/imports')).resolves.toEqual([]);
   });
 });
