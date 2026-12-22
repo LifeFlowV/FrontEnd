@@ -47,6 +47,7 @@ export function DashboardPage() {
   const hasPlan = (plans.data?.events.length ?? 0) > 0;
   const starting = !!d && accounts.isSuccess && budgets.isSuccess && (!hasAccount || (!hasMovement && !hasPlan));
 
+  const noAccountYet = accounts.isSuccess && !hasAccount;
   const held = plans.data?.totalHeld ?? 0;
   const earlierOverdue = openOutTotal(earlier.data ?? []);
   const heroReady = !!d && plans.isSuccess && earlier.isSuccess;
@@ -94,11 +95,11 @@ export function DashboardPage() {
             </ul>
           )}
 
-          <section className="summary-grid summary-month" aria-label="Resumo do mês">
+          {!noAccountYet && <section className="summary-grid summary-month" aria-label="Resumo do mês">
             <Stat label="Entrou no mês" value={formatBRL(d.monthIncome)} tone={d.monthIncome > 0 ? 'pos' : undefined} to={txLink('&type=INCOME&status=SETTLED')} />
             <Stat label="Saiu no mês" value={formatBRL(d.monthExpense)} tone={d.monthExpense > 0 ? 'neg' : undefined} to={txLink('&type=EXPENSE&status=SETTLED')} hint="Com as parcelas do cartão" />
             <Stat label="Resultado" value={formatBRL(d.monthResult)} tone={d.monthResult < 0 ? 'neg' : d.monthResult > 0 ? 'pos' : undefined} />
-          </section>
+          </section>}
 
           <div className="dash-columns">
             {isCurrent && <Upcoming />}
@@ -140,6 +141,7 @@ export function DashboardPage() {
             </div>
           </div>
 
+          {!noAccountYet && <>
           <section className="summary-grid summary-compact" aria-label="Cartões, dívidas e tarefas">
             <Stat label="Faturas de cartão em aberto" value={formatBRL(d.openInvoices)} to="/financas/cartoes" />
             <Stat label="Dívidas: falta pagar" value={formatBRL(d.debtsRemaining)} to="/financas/dividas" />
@@ -153,14 +155,16 @@ export function DashboardPage() {
             <ChartCard title="Para onde foi o dinheiro" columns={['Categoria', 'Valor']} rows={d.expenseByCategory.map((c) => [c.parentName ? `${c.parentName} › ${c.name}` : c.name, formatBRL(c.amount)])} empty={d.expenseByCategory.length === 0}>
               <HorizontalBars data={d.expenseByCategory.slice(0, 8).map((c) => ({ name: c.parentName ? `${c.parentName} › ${c.name}` : c.name, amount: c.amount }))} />
             </ChartCard>
-            <ChartCard title="Saldo das contas" columns={['Mês', 'Saldo']} rows={d.balanceEvolution.map((p) => [monthLabel(p.month), formatBRL(p.value)])}><LineSeries data={d.balanceEvolution} name="Saldo" /></ChartCard>
+            <ChartCard title="Saldo das contas" columns={['Mês', 'Saldo']} rows={d.balanceEvolution.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={d.balanceEvolution.every((p) => p.value === 0)}><LineSeries data={d.balanceEvolution} name="Saldo" /></ChartCard>
             <section className="card" aria-labelledby="next-title">
               <h2 id="next-title">Já previsto para os próximos meses</h2>
-              <ul className="list">{d.forecastNextMonths.map((f) => <li key={f.month} className="list-row"><span className="list-main">{monthLabel(f.month)}</span><span className="num-inline">{formatBRL(f.value)}</span></li>)}</ul>
+              {d.forecastNextMonths.every((f) => f.value === 0) ? <p className="muted">Nada previsto ainda.</p> :
+                <ul className="list">{d.forecastNextMonths.map((f) => <li key={f.month} className="list-row"><span className="list-main">{monthLabel(f.month)}</span><span className="num-inline">{formatBRL(f.value)}</span></li>)}</ul>}
               <p className="muted small">Contas, obrigações recorrentes, parcelas de dívidas e faturas em aberto.</p>
             </section>
           </div>
           <p className="muted small">Mais gráficos e filtros em <Link to="/relatorios">Relatórios</Link>.</p>
+          </>}
         </>
       )}
     </>

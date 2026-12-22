@@ -60,8 +60,7 @@ export function PaymentMethodsPanel() {
         <ul className="list">
           {(query.data ?? []).map((m) => (
             <li key={m.id} className={`list-row${m.active ? '' : ' is-archived'}`}>
-              <span className="list-main">{m.name}</span>
-              <span className="chip">{paymentKindLabels[m.kind]}</span>
+              <span className="list-main">{m.name}{paymentKindLabels[m.kind] !== m.name && <><br /><span className="muted small">{paymentKindLabels[m.kind]}</span></>}</span>
               {!m.active && <span className="chip"><EyeOff size={12} aria-hidden="true" /> Inativa</span>}
               <button className="icon-btn" aria-label={`Editar ${m.name}`} title="Editar" onClick={() => setForm({ method: m })}><Pencil size={16} /></button>
               <button className="icon-btn" aria-label={`${m.active ? 'Desativar' : 'Reativar'} ${m.name}`} title={m.active ? 'Desativar' : 'Reativar'} onClick={() => void toggle(m)}>{m.active ? <EyeOff size={16} /> : <Eye size={16} />}</button>

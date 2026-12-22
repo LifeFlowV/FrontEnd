@@ -233,7 +233,7 @@
 .chart-grid > .card { margin: 0; min-width: 0; }
 .chart-card h2 { margin-bottom: 8px; }
 .indent { padding-left: 32px !important; color: var(--muted); }
-@media (max-width: 760px) { .chart-grid { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .chart-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* Troca de mês */
 .month-switch { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
