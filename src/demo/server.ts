@@ -925,6 +925,8 @@ on('DELETE', '/events/:id/plan/items/:item', ({ db, p, q }) => {
   const item = find(db.costItems, p[1]);
   if (linkedTx(db, item)?.status === 'SETTLED') fail('Este item já foi pago. Estorne a despesa em Transações antes de excluí-lo.');
   if (linkedPurchase(db, item)?.view.paidTotal) fail('Este item já teve parcela paga no cartão. Desfaça o vínculo com a compra antes de excluí-lo.');
+  const planned = linkedTx(db, item);
+  if (planned?.status === 'PLANNED') planned.status = 'CANCELED';
   drop(db.costItems, p[1]);
   ensureChoice(db, p[0], date);
   return planView(db, p[0], date);

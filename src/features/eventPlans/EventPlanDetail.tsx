@@ -131,7 +131,7 @@ export function EventPlanDetail({ plan }: { plan: EventPlan }) {
         message={<>A compra continua em Cartões. <strong>{unlinking?.description}</strong> volta a ficar em aberto neste evento.</>}
         onCancel={() => setUnlinking(null)}
         onConfirm={() => { const item = unlinking; setUnlinking(null); if (item) void run(() => m.unlinkCard.mutateAsync(item.id), 'Vínculo desfeito.'); }} />
-      <ConfirmDialog open={removing !== null} destructive confirmLabel="Excluir" title="Excluir custo?" message={<>Excluir <strong>{removing?.description}</strong> da estimativa?</>}
+      <ConfirmDialog open={removing !== null} destructive confirmLabel="Excluir" title="Excluir custo?" message={<>Excluir <strong>{removing?.description}</strong> da estimativa?{removing?.transactionStatus === 'PLANNED' && ' A conta a pagar registrada para este item será cancelada.'}{removing?.cardPurchaseId && ' A compra continua em Cartões.'}</>}
         onCancel={() => setRemoving(null)}
         onConfirm={() => { const item = removing; setRemoving(null); if (item) void run(() => m.removeItem.mutateAsync(item.id), 'Item excluído.'); }} />
     </>
