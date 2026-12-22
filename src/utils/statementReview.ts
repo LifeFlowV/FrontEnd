@@ -1,6 +1,6 @@
 /** Regras da conferência do extrato: o que cada linha faz por padrão e o que vai para o servidor. */
 import type { ImportAction, ImportEntry, LinePreview, LineStatus, StatementLine, StatementPreview } from '../types/statement';
-import { formatDate } from './format';
+import { formatDate, plural } from './format';
 
 export interface Choice { action: ImportAction | 'SKIP'; description: string; categoryId: string }
 export type Choices = Record<string, Choice>;
@@ -56,4 +56,13 @@ export function toEntries(lines: StatementLine[], preview: StatementPreview, cho
       matchDate: create ? null : info.matchDate,
     }];
   });
+}
+
+/** O que desfazer uma importação faz, em palavras. */
+export function undoText(removed: number, reopened: number): string {
+  const parts = [
+    removed > 0 && plural(removed, 'lançamento apagado', 'lançamentos apagados'),
+    reopened > 0 && plural(reopened, 'conta de volta a prevista', 'contas de volta a previstas'),
+  ].filter(Boolean);
+  return parts.length ? parts.join(' e ') : 'nada a mudar';
 }
