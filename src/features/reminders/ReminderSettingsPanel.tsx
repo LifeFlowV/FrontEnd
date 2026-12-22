@@ -69,7 +69,7 @@ export function ReminderSettingsPanel() {
           <p className="muted small">
             {notify.permission === 'unsupported' ? 'Este navegador não oferece notificações.'
               : notify.permission === 'denied' ? 'As notificações estão bloqueadas. Libere nas configurações do navegador para este site.'
-              : 'Funciona enquanto o LifeFlow está aberto. Itens com horário avisam de novo uma hora antes.'}
+              : 'Funciona enquanto o Tempo e Troco está aberto. Itens com horário avisam de novo uma hora antes.'}
           </p>
         </>
       )}

@@ -18,7 +18,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Casca Android do LifeFlow. Sem SERVER_URL, serve o próprio site embutido em assets/www (modo demonstração)
+ * Casca Android do Tempo e Troco. Sem SERVER_URL, serve o próprio site embutido em assets/www (modo demonstração)
  * num endereço interno; com SERVER_URL, abre o site publicado naquele endereço.
  */
 public class MainActivity extends Activity {

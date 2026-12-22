@@ -186,7 +186,7 @@ function seed(): Db {
   return {
     signedIn: true,
     userName: 'Visitante Demo',
-    userEmail: 'demonstracao@lifeflow.app',
+    userEmail: 'demonstracao@exemplo.test',
     accounts: [checking, wallet],
     categories,
     tags: [{ id: newId(), name: 'Importante', color: '#B4234A' }],

@@ -39,7 +39,7 @@ export function useNotificationPreference(userId: string | undefined) {
   return { enabled, permission, setEnabled };
 }
 
-/** Dispara os avisos enquanto o LifeFlow está aberto. */
+/** Dispara os avisos enquanto o Tempo e Troco está aberto. */
 export function useBrowserNotifications(userId: string | undefined, enabled: boolean, items: Reminder[] | undefined) {
   useEffect(() => {
     if (!userId || !enabled || !items) return;

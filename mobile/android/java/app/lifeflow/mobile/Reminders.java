@@ -64,7 +64,7 @@ final class Reminders {
   static void test(Context context) {
     AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
     set(alarms, System.currentTimeMillis() + Schedule.SOON,
-        intent(context, "teste", "Aviso de teste do LifeFlow", "Os lembretes estão funcionando neste celular."));
+        intent(context, "teste", "Aviso de teste do Tempo e Troco", "Os lembretes estão funcionando neste celular."));
   }
 
   static synchronized void markFired(Context context, String id) {
