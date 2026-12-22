@@ -96,7 +96,7 @@
 .count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .75rem; }
 @media (max-width: 760px) { .filter-toggle { display: inline-flex; } .filters[data-open='false'] { display: none; } }
 .table-card { padding: 0; overflow: hidden; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { position: relative; overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; min-width: 860px; }
 .table th, .table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .table thead th { background: var(--surface-2); font-size: .85rem; color: var(--muted); white-space: nowrap; }

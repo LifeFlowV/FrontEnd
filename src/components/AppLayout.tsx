@@ -4,16 +4,20 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { QuickAdd } from '../features/quickAdd/QuickAdd';
 import { mainNav, modules, type NavEntry } from '../routes/modules';
 import { useAuth } from '../hooks/useAuth';
+import { useLookups } from '../hooks/useLookups';
 import { Dialog } from './Dialog';
 import { Logo } from './Logo';
 import { ProfileMenu } from './ProfileMenu';
 import { ReminderBell } from './ReminderBell';
+import { InlineLoading } from './ScreenMessage';
 
 export function AppLayout() {
   const location = useLocation();
   const { pathname } = location;
   const navigate = useNavigate();
   const { user } = useAuth();
+  // Os formulários escolhem a conta padrão ao abrir, então as listas de apoio precisam estar carregadas antes.
+  const lookups = useLookups();
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
   const tutorialKey = user ? `lifeflow:tutorial-completed:${user.id}` : undefined;
@@ -87,7 +91,7 @@ export function AppLayout() {
           </nav>
         )}
         <main id="conteudo" className="content" tabIndex={-1}>
-          <Outlet />
+          {lookups.isLoading ? <InlineLoading label="Carregando…" /> : <Outlet />}
         </main>
       </div>
 
