@@ -6,13 +6,14 @@ import { z } from 'zod';
 import { Field } from '../components/Field';
 import { useAuth } from '../hooks/useAuth';
 import { ApiError } from '../services/api';
+import { newPasswordSchema, passwordHint } from '../utils/password';
 import { AuthLayout } from './AuthLayout';
 
 const schema = z
   .object({
     name: z.string().trim().min(1, 'Informe seu nome.').max(120, 'O nome deve ter no máximo 120 caracteres.'),
     email: z.string().min(1, 'Informe seu e-mail.').email('Informe um e-mail válido.'),
-    password: z.string().min(8, 'A senha deve ter ao menos 8 caracteres.').max(72, 'A senha deve ter no máximo 72 caracteres.').regex(/^(?=.*[A-Za-z])(?=.*\d).*$/, 'A senha deve ter ao menos uma letra e um número.'),
+    password: newPasswordSchema,
     confirm: z.string(),
   })
   .refine((d) => d.password === d.confirm, { path: ['confirm'], message: 'As senhas não coincidem.' });
@@ -46,7 +47,7 @@ export function RegisterPage() {
         {formError && <p className="form-error" role="alert">{formError}</p>}
         <Field label="Nome" autoComplete="name" error={errors.name?.message} {...register('name')} />
         <Field label="E-mail" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
-        <Field label="Senha" type="password" autoComplete="new-password" hint="Mínimo de 8 caracteres, com letras e números." error={errors.password?.message} {...register('password')} />
+        <Field label="Senha" type="password" autoComplete="new-password" hint={passwordHint} error={errors.password?.message} {...register('password')} />
         <Field label="Confirmar senha" type="password" autoComplete="new-password" error={errors.confirm?.message} {...register('confirm')} />
         <button className="btn btn-primary btn-block" disabled={isSubmitting}>{isSubmitting ? 'Criando…' : 'Criar conta'}</button>
       </form>

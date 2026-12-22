@@ -7,6 +7,7 @@ import { categoryOptions, useLookups } from '../../hooks/useLookups';
 import type { CardInput, CreditCard, InvoiceDetail, PayInvoiceInput, PurchaseInput } from '../../types/card';
 import { applyApiError } from '../../utils/forms';
 import { formatBRL, formatDecimal, parseBRL, todayISO } from '../../utils/format';
+import { describeInstallments } from '../../utils/installments';
 
 const money = (msg: string) => z.string().refine((v) => { const n = parseBRL(v); return n !== null && n > 0; }, msg);
 const day = z.string().refine((v) => /^\d+$/.test(v) && +v >= 1 && +v <= 31, 'Informe um dia entre 1 e 31.');
@@ -87,7 +88,7 @@ export function PurchaseForm({ cards, defaultCardId, onSubmit, onCancel }: { car
   });
   const total = parseBRL(watch('totalAmount') ?? '');
   const parts = +watch('installments');
-  const preview = total !== null && total > 0 && parts >= 1 && parts <= 120 ? Math.floor((total * 100) / parts) / 100 : null;
+  const preview = describeInstallments(total, parts);
 
   const submit = handleSubmit(async (d) => {
     setFormError(undefined);
@@ -105,7 +106,7 @@ export function PurchaseForm({ cards, defaultCardId, onSubmit, onCancel }: { car
       <div className="form-row">
         <Field label="Valor total (R$)" inputMode="decimal" error={errors.totalAmount?.message} {...register('totalAmount')} />
         <Field label="Parcelas" inputMode="numeric" error={errors.installments?.message} {...register('installments')}
-          hint={preview !== null ? `${parts}x de ${formatBRL(preview)} (o resto dos centavos vai para a última)` : undefined} />
+          hint={preview} />
       </div>
       <div className="form-row">
         <Field label="Data da compra" type="date" error={errors.purchaseDate?.message} {...register('purchaseDate')} />

@@ -19,7 +19,9 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
       ref={ref}
       className="dialog"
       aria-labelledby={titleId}
-      onClose={onClose}
+      // O evento 'close' chega depois do fechamento feito pelo próprio app (ex.: trocar de um diálogo para outro).
+      // Só avisamos o pai quando quem fechou foi o navegador (Esc), com o diálogo ainda marcado como aberto.
+      onClose={() => { if (open) onClose(); }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}
     >
       {open && (

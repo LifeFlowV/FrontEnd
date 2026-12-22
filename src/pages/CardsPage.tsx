@@ -8,7 +8,7 @@ import { useLookups } from '../hooks/useLookups';
 import { useToast } from '../hooks/useToast';
 import { invoiceStatusLabels, type CardInput, type CreditCard, type Purchase, type PurchaseInput } from '../types/card';
 import { errorMessage } from '../utils/forms';
-import { formatBRL, formatDate } from '../utils/format';
+import { formatBRL, formatDate, plural } from '../utils/format';
 
 type Dlg = { kind: 'card'; card?: CreditCard } | { kind: 'purchase' } | { kind: 'invoice'; id: string } | { kind: 'pay'; id: string } | { kind: 'deletePurchase'; purchase: Purchase } | null;
 
@@ -104,7 +104,7 @@ export function CardsPage() {
                   <ul className="list">
                     {(purchases.data ?? []).map((p) => (
                       <li key={p.id} className="list-row">
-                        <span className="list-main"><strong>{p.description}</strong><br /><span className="muted small">{formatDate(p.purchaseDate)} · {p.installmentsCount}x · {p.paidCount} paga(s), {p.remainingCount} restante(s)</span></span>
+                        <span className="list-main"><strong>{p.description}</strong><br /><span className="muted small">{formatDate(p.purchaseDate)} · {p.installmentsCount}x · {plural(p.paidCount, 'parcela paga', 'parcelas pagas')}, {p.remainingCount} a pagar</span></span>
                         <span className="num-inline">{formatBRL(p.totalAmount)}</span>
                         <button className="icon-btn" aria-label={`Excluir compra ${p.description}`} title="Excluir" onClick={() => setDlg({ kind: 'deletePurchase', purchase: p })}><Trash2 size={16} /></button>
                       </li>

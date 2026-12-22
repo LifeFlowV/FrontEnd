@@ -80,9 +80,9 @@ export const useTransactionSummary = (filters: TransactionFilters) =>
   useQuery({ queryKey: ['transactions', 'summary', filters], queryFn: () => transactionService.summary(filters) });
 
 /** Qualquer alteração financeira invalida saldos, listas, faturas, dívidas, calendário e dashboard. */
-function useInvalidateFinance() {
+export function useInvalidateFinance() {
   const queryClient = useQueryClient();
-  return () => Promise.all(['transactions', 'accounts', 'dashboard', 'reports', 'calendar', 'invoices', 'cards', 'debts'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['transactions', 'accounts', 'dashboard', 'reports', 'calendar', 'invoices', 'cards', 'debts', 'event-plans', 'reminders', 'recurring', 'budgets'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useTransactionMutations() {
@@ -133,6 +133,8 @@ export function useCardMutations() {
 }
 
 export const useDebts = () => useQuery({ queryKey: ['debts', 'list'], queryFn: () => debtService.list() });
+/** A lista de dívidas vem sem as parcelas; elas só existem no detalhe. */
+export const useDebt = (id: string | null) => useQuery({ queryKey: ['debts', 'detail', id], queryFn: () => debtService.get(id!), enabled: !!id });
 export const useDebtSummary = (months = 12) => useQuery({ queryKey: ['debts', 'summary', months], queryFn: () => debtService.summary(months) });
 
 export function useDebtMutations() {
@@ -161,7 +163,7 @@ export const useRecurringBills = () => useQuery({ queryKey: ['recurring', 'list'
 /** Tarefas, eventos e itens financeiros aparecem juntos: qualquer alteração invalida todas as visões. */
 function useInvalidateAgenda() {
   const queryClient = useQueryClient();
-  return () => Promise.all(['tasks', 'events', 'calendar', 'dashboard', 'reports', 'recurring', 'transactions', 'accounts'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['tasks', 'events', 'calendar', 'dashboard', 'reports', 'recurring', 'transactions', 'accounts', 'event-plans', 'reminders'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useAgendaMutations() {

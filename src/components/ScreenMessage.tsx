@@ -23,7 +23,7 @@ export function LoadingScreen() {
 export function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="screen-center" role="alert">
-      <h1>Não foi possível carregar o LifeFlow</h1>
+      <h1>Não foi possível carregar o Tempo e Troco</h1>
       <p>{message}</p>
       <p className="muted">Se você voltou ao site após um período sem uso, o servidor pode estar iniciando. Tente novamente em alguns instantes.</p>
       <button className="btn" onClick={onRetry}>Tentar novamente</button>

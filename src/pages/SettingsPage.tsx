@@ -1,4 +1,5 @@
 import { ChangePasswordPanel } from '../features/settings/ChangePasswordPanel';
+import { UserDataPanel } from '../features/settings/UserDataPanel';
 import { PaymentMethodsPanel } from '../features/transactions/PaymentMethodsPanel';
 import { useAuth } from '../hooks/useAuth';
 
@@ -19,6 +20,7 @@ export function SettingsPage() {
       </section>
       <ChangePasswordPanel />
       <PaymentMethodsPanel />
+      <UserDataPanel />
     </>
   );
 }

@@ -6,9 +6,10 @@ import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import { AlertTriangle, CheckSquare, Square } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
+import { FilterPanel } from '../components/FilterPanel';
 import { SelectField } from '../components/Field';
 import { InlineError } from '../components/ScreenMessage';
 import { EventForm, TaskForm } from '../features/agenda/AgendaForms';
@@ -17,9 +18,10 @@ import { categoryOptions, useLookups } from '../hooks/useLookups';
 import { useAgendaMutations, useCalendarItems, useTransactionMutations } from '../hooks/useResources';
 import { useToast } from '../hooks/useToast';
 import { eventService, taskService } from '../services/agendaService';
-import { eventStatusLabels, itemTypeLabels, type AgendaEvent, type CalendarItem, type CalendarItemType, type EventInput, type EventStatus, type Scope, type Task, type TaskInput } from '../types/agenda';
+import { calendarStatusLabel, eventStatusLabels, itemTypeLabels, type AgendaEvent, type CalendarItem, type CalendarItemType, type EventInput, type EventStatus, type Scope, type Task, type TaskInput } from '../types/agenda';
 import { errorMessage } from '../utils/forms';
 import { formatBRL, formatDate, toISODate } from '../utils/format';
+import { planLink } from '../utils/eventPlan';
 
 const TYPE_COLORS: Record<CalendarItemType, string> = {
   TASK: '#4B3FD4', EVENT: '#0F6E8C', BILL: '#B4410B', RECURRING_BILL: '#8F5B00', DEBT_INSTALLMENT: '#B4234A', INVOICE_DUE: '#475569',
@@ -41,6 +43,11 @@ type Dlg =
 export function CalendarPage() {
   const navigate = useNavigate();
   const calendarRef = useRef<FullCalendar>(null);
+  const calendarBox = useRef<HTMLDivElement>(null);
+  // As setas do calendário vêm marcadas como imagem sem descrição; o botão já diz o que faz.
+  useEffect(() => { calendarBox.current?.querySelectorAll('.fc-icon').forEach((icon) => icon.setAttribute('aria-hidden', 'true')); });
+  // No celular a semana em sete colunas não cabe: abre na lista.
+  const [narrow] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
   const [types, setTypes] = useState<CalendarItemType[]>(ALL_TYPES);
   const [categoryId, setCategoryId] = useState('');
@@ -62,7 +69,7 @@ export function CalendarPage() {
     return {
       id: i.id, title: i.title, allDay,
       start: allDay ? i.date : `${i.date}T${i.startTime}`, end: allDay || !i.endTime ? undefined : `${i.date}T${i.endTime}`,
-      editable: i.editable, backgroundColor: color, borderColor: i.conflict ? '#14202B' : color, extendedProps: { item: i },
+      editable: i.editable, backgroundColor: color, borderColor: color, extendedProps: { item: i },
       classNames: [i.done ? 'fc-done' : '', i.conflict ? 'fc-conflict' : ''].filter(Boolean),
     };
   }), [items]);
@@ -81,7 +88,7 @@ export function CalendarPage() {
     let end = info.event.end;
     if (item.type === 'EVENT' && !allDay && !end) end = new Date(start.getTime() + 60 * 60 * 1000);
     const body = { date: toISODate(start), startTime: allDay ? null : hhmm(start), endTime: allDay || !end ? null : hhmm(end) };
-    const scope = item.recurring ? await choose('Mover qual(is) ocorrência(s)?') : undefined;
+    const scope = item.recurring ? await choose('Mover quais ocorrências?') : undefined;
     if (item.recurring && !scope) { info.revert(); return; }
     try {
       if (item.type === 'TASK') await m.scheduleTask.mutateAsync({ id: item.sourceId, body, scope: scope ?? undefined, occurrence: item.occurrenceDate });
@@ -123,7 +130,7 @@ export function CalendarPage() {
 
   const openEdit = async (item: CalendarItem) => {
     let scope: Scope | undefined;
-    if (item.recurring) { const s = await choose('Editar qual(is) ocorrência(s)?'); if (!s) return; scope = s; }
+    if (item.recurring) { const s = await choose('Editar quais ocorrências?'); if (!s) return; scope = s; }
     try {
       if (item.type === 'TASK') {
         const task = await taskService.get(item.sourceId);
@@ -137,7 +144,7 @@ export function CalendarPage() {
 
   const askDelete = async (item: CalendarItem) => {
     if (item.recurring) {
-      const scope = await choose('Excluir qual(is) ocorrência(s)?');
+      const scope = await choose('Excluir quais ocorrências?');
       if (!scope) return;
       const fn = item.type === 'TASK' ? () => m.removeTask.mutateAsync({ id: item.sourceId, scope, occurrence: item.occurrenceDate }) : () => m.removeEvent.mutateAsync({ id: item.sourceId, scope, occurrence: item.occurrenceDate });
       await run(fn, 'Excluído.'); setDlg(null);
@@ -166,29 +173,31 @@ export function CalendarPage() {
 
   return (
     <>
-      <header className="page-header"><h1>Calendário</h1><p className="muted">Tarefas, eventos e vencimentos financeiros em um só lugar. Arraste para mover, puxe a borda para mudar a duração, clique num espaço vazio para criar.</p></header>
+      <header className="page-header"><h1>Calendário</h1><p className="muted">Toque num horário vazio para criar. Arraste para mudar de dia ou hora.</p></header>
 
-      <section className="card filters" aria-label="Filtros do calendário">
-        <fieldset className="picker"><legend>Mostrar</legend>
-          <div className="tag-checks">{ALL_TYPES.map((t) => (
-            <label key={t} className="check"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />
-              <span className="type-dot" style={{ background: TYPE_COLORS[t] }} aria-hidden="true" /> {itemTypeLabels[t]}</label>
+      <FilterPanel label="Filtros do calendário" activeCount={[categoryId, status, types.length < ALL_TYPES.length ? 'tipos' : ''].filter(Boolean).length}>
+        <fieldset className="type-filters"><legend>Mostrar</legend>
+          <div>{ALL_TYPES.map((t) => (
+            <label key={t} className="type-chip"><input type="checkbox" checked={types.includes(t)} onChange={(e) => setTypes(e.target.checked ? [...types, t] : types.filter((x) => x !== t))} />
+              <span><span className="type-dot" style={{ background: TYPE_COLORS[t] }} aria-hidden="true" /> {itemTypeLabels[t]}</span></label>
           ))}</div>
         </fieldset>
         <SelectField label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} options={[{ value: '', label: 'Todas' }, ...categoryOptions(lookups.categoryTree)]} />
         <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value)} options={[{ value: '', label: 'Todos' }, { value: 'PENDING', label: 'Tarefa pendente' }, { value: 'DONE', label: 'Concluído/realizado' }, { value: 'PLANNED', label: 'Planejado' }, { value: 'OVERDUE', label: 'Em atraso (parcela/fatura)' }]} />
-      </section>
+      </FilterPanel>
 
       {query.isError && <InlineError message="Não foi possível carregar o calendário." onRetry={() => void query.refetch()} />}
-      <div className="card calendar-card" aria-busy={query.isFetching}>
+      <div ref={calendarBox} className="card calendar-card" aria-busy={query.isFetching}>
         <FullCalendar
           ref={calendarRef}
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
           locale={ptBrLocale}
-          initialView="timeGridWeek"
-          views={{ timeGridThreeDay: { type: 'timeGrid', duration: { days: 3 }, buttonText: '3 dias' } }}
-          headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listWeek' }}
+          initialView={narrow ? 'listWeek' : 'timeGridWeek'}
+          views={{ timeGrid: { contentHeight: 620 }, timeGridThreeDay: { type: 'timeGrid', duration: { days: 3 }, buttonText: '3 dias' } }}
+          headerToolbar={narrow ? { left: 'prev,next', center: 'title', right: 'today' } : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listWeek' }}
+          footerToolbar={narrow ? { center: 'listWeek,timeGridDay,timeGridThreeDay,dayGridMonth' } : false}
           buttonText={{ today: 'Hoje', month: 'Mês', week: 'Semana', day: 'Dia', list: 'Lista' }}
+          noEventsContent="Nada marcado neste período."
           height="auto" nowIndicator selectable selectMirror editable eventDurationEditable eventStartEditable scrollTime="07:00:00" slotDuration="00:30:00"
           events={events} eventContent={eventContent} datesSet={onDatesSet} select={onSelect}
           eventClick={(arg: EventClickArg) => setDlg({ kind: 'detail', item: arg.event.extendedProps.item as CalendarItem })}
@@ -218,7 +227,7 @@ export function CalendarPage() {
             {item.amount !== null && <p><strong>{formatBRL(item.amount)}</strong> {item.direction === 'IN' ? 'a receber' : 'a pagar'}</p>}
             {item.location && <p>{item.location}</p>}
             {item.conflict && <p className="form-error" role="alert">Há outro compromisso no mesmo horário.</p>}
-            <p>Status: <strong>{item.done ? 'Concluído' : item.overdue ? 'Em atraso' : item.status}</strong></p>
+            <p>Status: <strong>{item.done ? 'Concluído' : item.overdue ? 'Em atraso' : calendarStatusLabel(item)}</strong></p>
             <div className="dialog-actions" style={{ justifyContent: 'flex-start' }}>
               {item.type === 'TASK' && <button className="btn btn-primary" onClick={() => void toggleTask(item).then(() => setDlg(null))}>{item.done ? 'Reabrir' : 'Concluir'}</button>}
               {item.type === 'EVENT' && (['DONE', 'NOT_DONE', 'CANCELED', 'SCHEDULED'] as EventStatus[]).filter((s) => s !== item.status).map((s) => (
@@ -226,6 +235,7 @@ export function CalendarPage() {
               ))}
               {item.type === 'BILL' && <button className="btn btn-primary" onClick={() => void run(() => tx.settle.mutateAsync({ id: item.sourceId, date: null }), 'Liquidada.').then(() => setDlg(null))}>Liquidar hoje</button>}
               {item.type === 'RECURRING_BILL' && !item.done && <button className="btn btn-primary" onClick={() => void run(() => m.settleRecurring.mutateAsync({ id: item.sourceId, occurrence: item.date, settledDate: null }), 'Ocorrência liquidada.').then(() => setDlg(null))}>Liquidar ocorrência</button>}
+              {item.type === 'EVENT' && <button className="btn btn-primary" onClick={() => { setDlg(null); navigate(planLink(item.sourceId, item.occurrenceDate)); }}>Custos e reserva</button>}
               {ROUTES[item.type] && <button className="btn" onClick={() => { setDlg(null); navigate(ROUTES[item.type]!); }}>Abrir no módulo</button>}
               {item.editable && <button className="btn" onClick={() => { setDlg(null); void openEdit(item); }}>Editar</button>}
               {item.editable && <button className="btn" onClick={() => void askDelete(item)}>Excluir</button>}
@@ -234,7 +244,7 @@ export function CalendarPage() {
           </div>
         )}
       </Dialog>
-      <ConfirmDialog open={dlg?.kind === 'delete'} destructive confirmLabel="Excluir" title="Excluir item?" message={<>Excluir <strong>{dlg?.kind === 'delete' ? dlg.item.title : ''}</strong>?</>}
+      <ConfirmDialog open={dlg?.kind === 'delete'} destructive confirmLabel="Excluir" title="Excluir item?" message={<>Excluir <strong>{dlg?.kind === 'delete' ? dlg.item.title : ''}</strong>?{dlg?.kind === 'delete' && dlg.item.type === 'EVENT' && ' Custos planejados e dinheiro guardado para este evento, se houver, também são apagados. Despesas já lançadas continuam em Transações.'}</>}
         onCancel={() => setDlg(null)}
         onConfirm={() => { if (dlg?.kind !== 'delete') return; const it = dlg.item; void run(() => (it.type === 'TASK' ? m.removeTask.mutateAsync({ id: it.sourceId }) : m.removeEvent.mutateAsync({ id: it.sourceId })), 'Excluído.').then(() => setDlg(null)); }} />
       {scopeDialog}

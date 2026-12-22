@@ -1,11 +1,12 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { BookOpen, ChevronDown, LogOut } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useDismiss } from '../hooks/useDismiss';
 import { profileModules } from '../routes/modules';
+import { ThemeSwitch } from './ThemeSwitch';
 
-function initials(name: string) {
+export function initials(name: string) {
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
@@ -39,7 +40,7 @@ export function ProfileMenu() {
         <ChevronDown size={14} aria-hidden="true" className="chevron" />
       </button>
       {open && (
-        <div id={menuId} className="dropdown dropdown-right" role="group" aria-label="Perfil">
+        <div id={menuId} className="dropdown dropdown-profile" role="group" aria-label="Perfil">
           <div className="profile-head">
             <strong>{user.name}</strong>
             <span className="muted">{user.email}</span>
@@ -50,9 +51,12 @@ export function ProfileMenu() {
                 <NavLink to={`/${path}`} className="dropdown-link"><Icon size={18} aria-hidden="true" /> {label}</NavLink>
               </li>
             ))}
+            <li><NavLink to="/tutorial" className="dropdown-link"><BookOpen size={18} aria-hidden="true" /> Tutorial</NavLink></li>
           </ul>
           <div className="dropdown-sep" />
-          <button type="button" className="dropdown-link dropdown-btn" onClick={() => void logout()}>
+          <ThemeSwitch />
+          <div className="dropdown-sep" />
+          <button type="button" className="dropdown-link" onClick={() => void logout()}>
             <LogOut size={18} aria-hidden="true" /> Sair da conta
           </button>
         </div>

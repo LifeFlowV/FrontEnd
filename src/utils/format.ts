@@ -66,3 +66,30 @@ export function describeRecurrence(r: { frequency: string; interval: number; wee
   }
   return r.until ? `${text} (até ${formatDate(r.until)})` : text;
 }
+
+/** "AAAA-MM" por extenso: "dezembro de 2026" vira "Dezembro 2026". */
+export function formatMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  const name = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(y, m - 1, 1));
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${y}`;
+}
+
+/** Soma (ou subtrai) meses de um "AAAA-MM". */
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number);
+  return currentMonth(new Date(y, m - 1 + delta, 1));
+}
+
+/** Data curta para listas: "Hoje", "Amanhã", "Ontem" ou "sáb., 26 de dez.". */
+export function friendlyDate(value: string, today: string = todayISO()): string {
+  const local = (v: string) => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); };
+  const diff = Math.round((local(value).getTime() - local(today).getTime()) / 86_400_000);
+  if (diff === 0) return 'Hoje';
+  if (diff === 1) return 'Amanhã';
+  if (diff === -1) return 'Ontem';
+  const sameYear = value.slice(0, 4) === today.slice(0, 4);
+  return new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(local(value));
+}
+
+/** "1 item", "3 itens". */
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

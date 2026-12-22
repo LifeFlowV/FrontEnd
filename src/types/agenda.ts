@@ -1,3 +1,5 @@
+import { invoiceStatusLabels } from './card';
+import { installmentStatusLabels } from './debt';
 export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
 export type MonthMode = 'DAY_OF_MONTH' | 'LAST_DAY' | 'LAST_BUSINESS_DAY';
 export type Weekday = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
@@ -53,4 +55,17 @@ export interface RecurringBill {
 export interface RecurringInput {
   description: string; type: 'INCOME' | 'EXPENSE'; amount: number; accountId: string; categoryId: string | null; paymentMethodId: string | null;
   startDate: string; recurrence: RecurrenceInput; notes: string | null;
+}
+
+/** Texto em português para o status de um item do calendário, que mistura tarefas, eventos e finanças. */
+export function calendarStatusLabel({ type, status }: { type: CalendarItemType; status: string }): string {
+  const labels: Partial<Record<CalendarItemType, Record<string, string>>> = {
+    TASK: taskStatusLabels,
+    EVENT: eventStatusLabels,
+    BILL: { PLANNED: 'Planejada', SETTLED: 'Liquidada' },
+    RECURRING_BILL: { PLANNED: 'Planejada', SETTLED: 'Liquidada' },
+    DEBT_INSTALLMENT: installmentStatusLabels,
+    INVOICE_DUE: invoiceStatusLabels,
+  };
+  return labels[type]?.[status] ?? status;
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Com o celular no modo escuro, o WebView passa a informar "prefers-color-scheme: dark" ao app. -->
+  <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:colorPrimary">@color/brand</item>
+    <item name="android:colorPrimaryDark">@color/brand</item>
+    <item name="android:colorAccent">@color/brand</item>
+    <item name="android:statusBarColor">@color/brand</item>
+  </style>
+</resources>

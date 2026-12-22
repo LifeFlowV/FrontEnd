@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
 import { DebtForm, PayInstallmentForm } from '../features/debts/DebtForms';
-import { useDebtMutations, useDebtSummary, useDebts } from '../hooks/useResources';
+import { useDebt, useDebtMutations, useDebtSummary, useDebts } from '../hooks/useResources';
 import { useToast } from '../hooks/useToast';
 import { debtStatusLabels, installmentStatusLabels, type Debt, type DebtInput, type DebtInstallment } from '../types/debt';
 import { errorMessage } from '../utils/forms';
-import { formatBRL, formatDate } from '../utils/format';
+import { formatBRL, formatDate, plural } from '../utils/format';
 
 const monthLabel = (ym: string) => { const [y, m] = ym.split('-'); return `${m}/${y}`; };
 type Dlg = { kind: 'new' } | { kind: 'pay'; debt: Debt; installment: DebtInstallment } | { kind: 'delete'; debt: Debt } | null;
@@ -18,6 +18,7 @@ export function DebtsPage() {
   const m = useDebtMutations();
   const toast = useToast();
   const [open, setOpen] = useState<string | null>(null);
+  const detail = useDebt(open);
   const [dlg, setDlg] = useState<Dlg>(null);
   const list = debts.data ?? [];
   const s = summary.data;
@@ -38,14 +39,14 @@ export function DebtsPage() {
           <div className="card stat"><span className="muted small">Saldo restante</span><strong>{formatBRL(s.totalRemaining)}</strong><span className="small muted">de {formatBRL(s.totalDue)} devidos</span></div>
           <div className="card stat"><span className="muted small">Total pago</span><strong className="pos">{formatBRL(s.totalPaid)}</strong><span className="small muted">Original: {formatBRL(s.totalOriginal)}</span></div>
           <div className="card stat"><span className="muted small">Dívidas ativas</span><strong>{s.activeDebts}</strong><span className="small muted">{s.remainingInstallments} parcelas restantes</span></div>
-          <div className="card stat"><span className="muted small">Vencido</span><strong className={s.overdueAmount > 0 ? 'neg' : ''}>{formatBRL(s.overdueAmount)}</strong><span className="small muted">{s.overdueInstallments} parcela(s) em atraso</span></div>
+          <div className="card stat"><span className="muted small">Vencido</span><strong className={s.overdueAmount > 0 ? 'neg' : ''}>{formatBRL(s.overdueAmount)}</strong><span className="small muted">{plural(s.overdueInstallments, 'parcela em atraso', 'parcelas em atraso')}</span></div>
         </section>
       )}
 
       {s && s.forecast.some((f) => f.planned > 0 || f.paid > 0) && (
         <section className="card" aria-labelledby="prev">
           <h2 id="prev">Previsão mensal</h2>
-          <div className="table-scroll"><table className="table table-compact">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Tabela de previsão mensal"><table className="table table-compact">
             <caption className="sr-only">Previsto e pago por mês</caption>
             <thead><tr><th scope="col">Mês</th><th scope="col" className="num">Previsto a pagar</th><th scope="col" className="num">Efetivamente pago</th></tr></thead>
             <tbody>{s.forecast.filter((f) => f.planned > 0 || f.paid > 0).map((f) => (
@@ -76,16 +77,18 @@ export function DebtsPage() {
                   <button className="icon-btn" aria-label={`Excluir dívida ${d.name}`} title="Excluir" onClick={() => setDlg({ kind: 'delete', debt: d })}><Trash2 size={16} /></button>
                 </div>
                 <div className="progress" role="img" aria-label={`${Math.round(pct)}% pago`}><div style={{ width: `${Math.min(100, pct)}%` }} /></div>
-                {expanded && (
-                  <div className="table-scroll"><table className="table table-compact">
+                {expanded && detail.isLoading && <InlineLoading label="Carregando parcelas…" />}
+                {expanded && detail.isError && <InlineError message="Não foi possível carregar as parcelas." onRetry={() => void detail.refetch()} />}
+                {expanded && detail.data && (
+                  <div className="table-scroll" tabIndex={0} role="region" aria-label={`Parcelas de ${d.name}`}><table className="table table-compact">
                     <caption className="sr-only">Parcelas de {d.name}</caption>
                     <thead><tr><th scope="col">Nº</th><th scope="col">Vencimento</th><th scope="col" className="num">Principal</th><th scope="col" className="num">Juros</th><th scope="col" className="num">Ajustes</th><th scope="col" className="num">Total</th><th scope="col" className="num">Pago</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
-                    <tbody>{d.installments.map((i) => (
+                    <tbody>{detail.data.installments.map((i) => (
                       <tr key={i.id}>
                         <td>{i.number}</td><td>{formatDate(i.dueDate)}</td><td className="num">{formatBRL(i.principal)}</td><td className="num">{formatBRL(i.interest)}</td>
                         <td className="num">{formatBRL(i.adjustment)}</td><td className="num">{formatBRL(i.totalDue)}</td><td className="num">{formatBRL(i.paid)}</td>
                         <td><span className={`chip ${i.status === 'OVERDUE' ? 'chip-expense' : i.status === 'PAID' ? 'chip-income' : ''}`}>{installmentStatusLabels[i.status]}</span></td>
-                        <td>{i.status !== 'PAID' && <button className="btn btn-sm" onClick={() => setDlg({ kind: 'pay', debt: d, installment: i })}>Pagar</button>}</td>
+                        <td>{i.status !== 'PAID' && <button className="btn btn-sm" onClick={() => setDlg({ kind: 'pay', debt: detail.data!, installment: i })}>Pagar</button>}</td>
                       </tr>
                     ))}</tbody>
                   </table></div>

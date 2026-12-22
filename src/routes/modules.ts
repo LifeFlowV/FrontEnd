@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, BarChart3, BookOpen, CalendarDays, CreditCard, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
+  ArrowLeftRight, BarChart3, Bell, Calculator, CalendarDays, CreditCard, FileUp, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -21,6 +21,8 @@ export const modules: ModuleDef[] = [
     summary: 'Receitas, despesas e transferências com saldo realizado e previsto.',
     features: ['Receitas, despesas e transferências', 'Filtros por período, categoria e conta', 'Planejado × efetivado'],
   },
+  // Sem item de menu: abre pelo botão da tela de Transações.
+  { key: 'importar', path: 'financas/importar', label: 'Importar extrato', icon: FileUp },
   {
     key: 'contas', path: 'financas/contas', label: 'Contas', icon: Landmark,
     summary: 'Contas correntes, poupanças, carteiras e investimentos.',
@@ -50,6 +52,15 @@ export const modules: ModuleDef[] = [
     features: ['Subtarefas e checklists', 'Prioridades e status', 'Eventos com aviso de conflito'],
   },
   {
+    key: 'custos', path: 'agenda/custos', label: 'Custos de eventos', icon: Calculator,
+    summary: 'Estime o gasto de um compromisso e guarde o dinheiro antes da data.',
+    features: ['Estimativa por item e alternativas', 'Reserva sem mexer no saldo das contas', 'Planejado × pago'],
+  },
+  {
+    key: 'lembretes', path: 'lembretes', label: 'Lembretes', icon: Bell,
+    summary: 'Avisos de compromissos, tarefas e contas a vencer.',
+  },
+  {
     key: 'relatorios', path: 'relatorios', label: 'Relatórios', icon: BarChart3,
     summary: 'Gráficos e filtros sobre seus dados financeiros e de produtividade.',
     features: ['Receitas × despesas', 'Gastos por categoria e forma de pagamento', 'Taxa de conclusão de tarefas'],
@@ -72,13 +83,12 @@ export type NavEntry =
   | { kind: 'link'; key: string; label: string; icon: LucideIcon; to: string; end?: boolean }
   | { kind: 'group'; key: string; label: string; icon: LucideIcon; items: ModuleDef[] };
 
-/** Navegação principal: 4 entradas. Categorias e Configurações ficam no menu do perfil. */
+/** Navegação principal. No computador vira o menu lateral; no celular, a barra inferior. Categorias, Configurações e Tutorial ficam no menu do perfil. */
 export const mainNav: NavEntry[] = [
-  { kind: 'link', key: 'visao-geral', label: 'Visão geral', icon: LayoutDashboard, to: '/', end: true },
+  { kind: 'link', key: 'inicio', label: 'Início', icon: LayoutDashboard, to: '/', end: true },
   { kind: 'group', key: 'financas', label: 'Finanças', icon: Wallet, items: ['transacoes', 'contas', 'cartoes', 'dividas', 'orcamentos'].map(byKey) },
-  { kind: 'group', key: 'agenda', label: 'Agenda', icon: CalendarDays, items: ['calendario', 'tarefas'].map(byKey) },
+  { kind: 'group', key: 'agenda', label: 'Agenda', icon: CalendarDays, items: ['calendario', 'tarefas', 'custos'].map(byKey) },
   { kind: 'link', key: 'relatorios', label: 'Relatórios', icon: BarChart3, to: `/${byKey('relatorios').path}` },
-  { kind: 'link', key: 'tutorial', label: 'Tutorial', icon: BookOpen, to: '/tutorial' },
 ];
 
 export const profileModules: ModuleDef[] = ['categorias', 'configuracoes'].map(byKey);

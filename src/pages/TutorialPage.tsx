@@ -10,7 +10,7 @@ const chapters = [
   },
   {
     title: '2. Registre receitas, despesas e transferências',
-    text: 'Em Transações, informe descrição, valor, data, conta e categoria. Uma movimentação planejada aparece nos compromissos futuros; ao efetivá-la, ela passa a compor o realizado. Transferências movimentam valores entre duas contas sem tratá-los como renda ou despesa.',
+    text: 'Em Transações, informe descrição, valor, data, conta e categoria. Uma movimentação planejada aparece nos compromissos futuros; ao efetivá-la, ela passa a compor o realizado. Transferências movimentam valores entre duas contas sem tratá-los como renda ou despesa. Para não digitar tudo, use Importar extrato e confira antes de salvar.',
     links: [{ label: 'Abrir transações', to: '/financas/transacoes' }],
     tips: ['Use a data de competência para indicar a que período o lançamento pertence.', 'Informe vencimento para contas ainda pendentes.', 'Use Transferência para aportes e movimentações entre contas próprias.'],
   },
@@ -22,9 +22,9 @@ const chapters = [
   },
   {
     title: '4. Planeje tarefas e compromissos',
-    text: 'O Calendário reúne tarefas, eventos e vencimentos financeiros. Tarefas podem ter data, horário, prioridade, etiquetas, subtarefas e recorrência. Eventos registram compromissos e podem avisar sobre conflitos de horário.',
-    links: [{ label: 'Calendário', to: '/agenda/calendario' }, { label: 'Tarefas', to: '/agenda/tarefas' }],
-    tips: ['Use prioridades para destacar o que precisa de atenção primeiro.', 'Marque tarefas como concluídas para acompanhar seu histórico.', 'Configure recorrência para compromissos e tarefas repetidos.'],
+    text: 'O Calendário reúne tarefas, eventos e vencimentos financeiros. Tarefas podem ter data, horário, prioridade, etiquetas, subtarefas e recorrência. Eventos registram compromissos e podem avisar sobre conflitos de horário. O sino no topo mostra o que está atrasado ou chegando.',
+    links: [{ label: 'Calendário', to: '/agenda/calendario' }, { label: 'Tarefas', to: '/agenda/tarefas' }, { label: 'Custos de eventos', to: '/agenda/custos' }],
+    tips: ['Use prioridades para destacar o que precisa de atenção primeiro.', 'Marque tarefas como concluídas para acompanhar seu histórico.', 'Configure recorrência para compromissos e tarefas repetidos.', 'Em Custos de eventos, estime o gasto de um compromisso e guarde dinheiro para ele.'],
   },
   {
     title: '5. Automatize obrigações recorrentes',
@@ -35,7 +35,7 @@ const chapters = [
   {
     title: '6. Revise relatórios e configurações',
     text: 'O painel mostra um resumo do período. Relatórios ajudam a comparar receitas e despesas, identificar gastos por categoria e acompanhar obrigações e produtividade. Em Configurações, revise os dados da conta e as opções disponíveis.',
-    links: [{ label: 'Visão geral', to: '/' }, { label: 'Relatórios', to: '/relatorios' }, { label: 'Configurações', to: '/configuracoes' }],
+    links: [{ label: 'Início', to: '/' }, { label: 'Relatórios', to: '/relatorios' }, { label: 'Configurações', to: '/configuracoes' }],
     tips: ['Compare valores planejados e realizados.', 'Filtre os relatórios por período para investigar mudanças.', 'Mantenha seus dados de acesso atualizados.'],
   },
 ];
@@ -47,7 +47,7 @@ export function TutorialPage() {
       <header className="page-header tutorial-header">
         <div className="tutorial-heading-icon"><BookOpen size={24} aria-hidden="true" /></div>
         <div>
-          <h1>Tutorial do LifeFlow</h1>
+          <h1>Tutorial do Tempo e Troco</h1>
           <p className="muted">Um guia para organizar suas finanças, compromissos e tarefas.</p>
         </div>
         <button type="button" className="btn btn-primary tutorial-restart" onClick={() => navigate('/tutorial', { state: { startTutorial: true, forceTutorial: true } })}>Iniciar tour guiado</button>

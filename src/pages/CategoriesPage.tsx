@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Pencil, Plus, RotateCcw, Tags, Trash2 } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, Pencil, Plus, RotateCcw, Tags, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
@@ -9,6 +9,7 @@ import { useCategoryMutations, useCategoryTree } from '../hooks/useResources';
 import { useToast } from '../hooks/useToast';
 import type { Category, CategoryInput } from '../types/category';
 import { errorMessage } from '../utils/forms';
+import { plural } from '../utils/format';
 
 type Tab = 'categories' | 'tags';
 
@@ -33,6 +34,8 @@ export function CategoriesPage() {
 
 function CategoriesPanel() {
   const [showInactive, setShowInactive] = useState(false);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const flip = (id: string) => setExpanded((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
   const [form, setForm] = useState<CategoryFormMode | null>(null);
   const [toDelete, setToDelete] = useState<Category | null>(null);
   const [confirmRestore, setConfirmRestore] = useState(false);
@@ -75,7 +78,7 @@ function CategoriesPanel() {
   const doRestore = async () => {
     try {
       const { created } = await restoreDefaults.mutateAsync();
-      toast.success(created === 0 ? 'Todas as categorias padrão já existem.' : `${created} categoria(s) padrão restaurada(s).`);
+      toast.success(created === 0 ? 'Todas as categorias padrão já existem.' : `${plural(created, 'categoria padrão restaurada', 'categorias padrão restauradas')}.`);
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -134,6 +137,11 @@ function CategoriesPanel() {
                 {actions(c)}
               </div>
               {c.children.length > 0 && (
+                <button type="button" className="subs-toggle" aria-expanded={expanded.includes(c.id)} onClick={() => flip(c.id)}>
+                  {plural(c.children.length, 'subcategoria', 'subcategorias')} <ChevronDown size={14} aria-hidden="true" className="chevron" />
+                </button>
+              )}
+              {c.children.length > 0 && expanded.includes(c.id) && (
                 <ul className="tree-children">
                   {c.children.map((k) => (
                     <li key={k.id} className={`list-row${k.active ? '' : ' is-archived'}`}>
