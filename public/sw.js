@@ -1,5 +1,5 @@
 /*
- * Service worker do LifeFlow: permite instalar o app e abrir a casca dele sem rede.
+ * Service worker do Tempo e Troco: permite instalar o app e abrir a casca dele sem rede.
  * Nunca guarda respostas de /api (dados pessoais e sessão ficam só no servidor).
  */
 const CACHE = 'lifeflow-shell-v1';

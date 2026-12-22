@@ -6,7 +6,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
   return (
     <div className="auth">
       <section className="auth-brand" aria-hidden="true">
-        <div className="brand"><Logo size={36} /> <span>LifeFlow</span></div>
+        <div className="brand"><Logo size={36} /> <span>Tempo e Troco</span></div>
         <div>
           <p className="auth-tagline">Seu dinheiro e sua rotina no mesmo lugar.</p>
           <ul className="auth-points">

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gera o APK do LifeFlow sem Android Studio, com as ferramentas do Ubuntu:
+# Gera o APK do Tempo e Troco sem Android Studio, com as ferramentas do Ubuntu:
 #   sudo apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 zip
 #
 #   mobile/android/build.sh                               # APK de demonstração (dados fictícios no aparelho)
@@ -15,7 +15,7 @@ server="${SERVER_URL:-}"
 version_code="${VERSION_CODE:-1}"
 version_name="${VERSION_NAME:-0.1.0-teste}"
 keystore="${KEYSTORE:-$here/debug.keystore}"
-output="${OUTPUT:-$out/LifeFlow.apk}"
+output="${OUTPUT:-$out/TempoETroco.apk}"
 
 if [[ -n "$server" && ! "$server" =~ ^https://[A-Za-z0-9._:/-]+$ ]]; then
   echo "SERVER_URL precisa ser um endereço https" >&2

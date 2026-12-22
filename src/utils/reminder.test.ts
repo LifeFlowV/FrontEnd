@@ -43,7 +43,7 @@ describe('pendingNotifications', () => {
     const many = ['a', 'b', 'c', 'd'].map((key) => item({ key, title: key }));
     const [summary, ...rest] = pendingNotifications(many, at(9), new Set());
     expect(rest).toEqual([]);
-    expect(summary.title).toBe('4 lembretes no LifeFlow');
+    expect(summary.title).toBe('4 lembretes no Tempo e Troco');
     expect(summary.ids).toEqual(['a', 'b', 'c', 'd']);
   });
 });

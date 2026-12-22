@@ -1,4 +1,4 @@
-# Como rodar a versão de teste do LifeFlow
+# Como rodar a versão de teste do Tempo e Troco
 
 Esta é a branch `claude/versao-de-teste`: tudo reunido, **sem merge na `main`** e sem tocar no site no ar.
 
@@ -36,7 +36,7 @@ A primeira vez demora alguns minutos. Quando aparecer `Started LifeFlowApplicati
 
 ## 3. No celular (Android)
 
-Instale o arquivo `LifeFlow.apk`. Ele roda em modo demonstração, com dados fictícios no próprio aparelho.
+Instale o arquivo `TempoETroco.apk`. Ele roda em modo demonstração, com dados fictícios no próprio aparelho.
 Para gerar outro: veja `mobile/android/build.sh`.
 
 ## Testes de navegador

@@ -53,8 +53,8 @@ export function AppLayout() {
   const here = modules.find((m) => pathname === `/${m.path}`);
   useEffect(() => {
     const title = pathname === '/' ? 'Início' : pathname === '/tutorial' ? 'Tutorial' : here?.label;
-    document.title = title ? `${title} · LifeFlow` : 'LifeFlow';
-    return () => { document.title = 'LifeFlow'; };
+    document.title = title ? `${title} · Tempo e Troco` : 'Tempo e Troco';
+    return () => { document.title = 'Tempo e Troco'; };
   }, [pathname, here]);
   const section = mainNav.find((e): e is Extract<NavEntry, { kind: 'group' }> => e.kind === 'group' && e.items.some((i) => pathname.startsWith(`/${i.path}`)));
   const [home, finance, agenda, reports] = mainNav;
@@ -65,7 +65,7 @@ export function AppLayout() {
       {/* Computador: menu lateral */}
       <aside className="sidebar">
         <div className="side-head">
-          <NavLink to="/" className="brand" aria-label="LifeFlow, ir para o Início"><Logo size={30} /> <span>LifeFlow</span></NavLink>
+          <NavLink to="/" className="brand" aria-label="Tempo e Troco, ir para o Início"><Logo size={30} /> <span>Tempo e Troco</span></NavLink>
           <ReminderBell />
         </div>
         <button type="button" className="btn btn-primary new-btn" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" /> Novo</button>
@@ -87,7 +87,7 @@ export function AppLayout() {
       <div className="main-col">
         {/* Celular: marca, lembretes e perfil no topo; atalhos da seção logo abaixo */}
         <header className="topbar">
-          <NavLink to="/" className="brand" aria-label="LifeFlow, ir para o Início"><Logo size={28} /> <span>LifeFlow</span></NavLink>
+          <NavLink to="/" className="brand" aria-label="Tempo e Troco, ir para o Início"><Logo size={28} /> <span>Tempo e Troco</span></NavLink>
           <ReminderBell />
           <ProfileMenu />
         </header>
@@ -109,7 +109,7 @@ export function AppLayout() {
       </nav>
 
       <QuickAdd open={adding} onClose={() => setAdding(false)} />
-      <Dialog open={tutorialOpen} onClose={closeTutorial} title="Primeiros passos no LifeFlow">
+      <Dialog open={tutorialOpen} onClose={closeTutorial} title="Primeiros passos no Tempo e Troco">
         <div className="tutorial-progress" aria-label={`Passo ${tutorialStep + 1} de ${tour.length}`}>
           <span style={{ width: `${((tutorialStep + 1) / tour.length) * 100}%` }} />
         </div>
