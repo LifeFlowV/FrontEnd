@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarItem } from '../../types/agenda';
 import { friendlyDate, plural, shiftMonth } from '../../utils/format';
-import { freeThisMonth, groupByDay, openOutTotal } from './summary';
+import { freeThisMonth, groupByDay, heldOutsideBills, openOutTotal } from './summary';
 
 const item = (over: Partial<CalendarItem>): CalendarItem => ({
   id: 'x', type: 'BILL', sourceId: 'x', title: 'x', date: '2026-12-22', startTime: null, endTime: null, allDay: true, status: 'PLANNED', done: false,
@@ -11,6 +11,12 @@ const item = (over: Partial<CalendarItem>): CalendarItem => ({
 describe('resumo do início', () => {
   it('desconta reserva, contas do mês e atrasadas sem erro de ponto flutuante', () => {
     expect(freeThisMonth({ balance: 1000.3, held: 200.1, billsToPay: 100.1, earlierOverdue: 0.1 })).toBe(700);
+  });
+  it('não separa de novo o que foi guardado para uma conta que já está em "a pagar"', () => {
+    const held = heldOutsideBills(300.1, 200.1);
+    expect(held).toBe(100);
+    expect(freeThisMonth({ balance: 1000, held, billsToPay: 200.1, earlierOverdue: 0 })).toBe(699.9);
+    expect(heldOutsideBills(50)).toBe(50);
   });
   it('fica negativo quando falta dinheiro', () => {
     expect(freeThisMonth({ balance: 50, held: 0, billsToPay: 80, earlierOverdue: 0 })).toBe(-30);
