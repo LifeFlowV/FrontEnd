@@ -346,7 +346,7 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
   .table-stack { min-width: 0; }
   .table-stack, .table-stack tbody { display: block; }
   .table-stack thead { display: none; }
-  .table-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'desc amount' 'date status' 'meta actions'; gap: 2px 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .table-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'desc amount' 'date status' 'meta meta' 'actions actions'; gap: 2px 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
   .table-stack td { display: block; padding: 0; border: 0; }
   .table-stack .c-desc { align-self: start; grid-area: desc; min-width: 0; overflow-wrap: anywhere; }
   .table-stack .c-amount { grid-area: amount; }
