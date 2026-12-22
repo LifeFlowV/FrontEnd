@@ -169,7 +169,7 @@ export function TransactionsPage() {
         </div>
       ) : (
         <div className="card table-card">
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Lista de transações">
             <table className="table table-stack">
               <caption className="sr-only">Lista de transações</caption>
               <thead>

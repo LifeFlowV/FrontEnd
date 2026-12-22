@@ -153,7 +153,7 @@ export function ImportStatementPage() {
           </section>
 
           <div className="card table-card">
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="Linhas do extrato">
               <table className="table table-stack import-table">
                 <caption className="sr-only">Linhas do extrato</caption>
                 <thead>

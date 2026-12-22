@@ -73,7 +73,7 @@ function FinancialTab() {
           </div>
           <section className="card" aria-labelledby="cat-title"><h2 id="cat-title">Gastos por categoria e subcategoria</h2>
             {rolled.length === 0 ? <p className="muted">Sem despesas no período.</p> : (
-              <div className="table-scroll"><table className="table table-compact"><caption className="sr-only">Gastos por categoria</caption>
+              <div className="table-scroll" tabIndex={0} role="region" aria-label="Gastos por categoria, em tabela"><table className="table table-compact"><caption className="sr-only">Gastos por categoria</caption>
                 <thead><tr><th scope="col">Categoria</th><th scope="col" className="num">Valor</th><th scope="col" className="num">% das despesas</th></tr></thead>
                 <tbody>{rolled.map((g) => (<Fragment key={g.name}>
                   <tr><td><strong>{g.name}</strong></td><td className="num">{formatBRL(g.amount)}</td><td className="num">{r.totalExpense ? ((g.amount / r.totalExpense) * 100).toFixed(1) : '0'}%</td></tr>

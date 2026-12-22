@@ -46,7 +46,7 @@ export function DebtsPage() {
       {s && s.forecast.some((f) => f.planned > 0 || f.paid > 0) && (
         <section className="card" aria-labelledby="prev">
           <h2 id="prev">Previsão mensal</h2>
-          <div className="table-scroll"><table className="table table-compact">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Tabela de previsão mensal"><table className="table table-compact">
             <caption className="sr-only">Previsto e pago por mês</caption>
             <thead><tr><th scope="col">Mês</th><th scope="col" className="num">Previsto a pagar</th><th scope="col" className="num">Efetivamente pago</th></tr></thead>
             <tbody>{s.forecast.filter((f) => f.planned > 0 || f.paid > 0).map((f) => (
@@ -80,7 +80,7 @@ export function DebtsPage() {
                 {expanded && detail.isLoading && <InlineLoading label="Carregando parcelas…" />}
                 {expanded && detail.isError && <InlineError message="Não foi possível carregar as parcelas." onRetry={() => void detail.refetch()} />}
                 {expanded && detail.data && (
-                  <div className="table-scroll"><table className="table table-compact">
+                  <div className="table-scroll" tabIndex={0} role="region" aria-label={`Parcelas de ${d.name}`}><table className="table table-compact">
                     <caption className="sr-only">Parcelas de {d.name}</caption>
                     <thead><tr><th scope="col">Nº</th><th scope="col">Vencimento</th><th scope="col" className="num">Principal</th><th scope="col" className="num">Juros</th><th scope="col" className="num">Ajustes</th><th scope="col" className="num">Total</th><th scope="col" className="num">Pago</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
                     <tbody>{detail.data.installments.map((i) => (

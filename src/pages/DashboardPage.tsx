@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, ChevronRight, CircleAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MonthSwitcher } from '../components/MonthSwitcher';
 import { InlineError, InlineLoading } from '../components/ScreenMessage';
-import { ChartCard, HorizontalBars, IncomeExpenseChart, LineSeries, monthLabel } from '../features/charts/Charts';
+import { ChartCard, monthLabel } from '../features/charts/ChartCard';
 import { GettingStarted } from '../features/dashboard/GettingStarted';
 import { Upcoming } from '../features/dashboard/Upcoming';
 import { freeThisMonth, heldOutsideBills, openOutTotal } from '../features/dashboard/summary';
@@ -12,6 +12,12 @@ import { useEventPlansOverview } from '../hooks/useEventPlans';
 import { useAccounts, useBudgets, useCalendarItems, useDashboard } from '../hooks/useResources';
 import { daysLabel, planLink } from '../utils/eventPlan';
 import { currentMonth, formatBRL, formatDate, formatLongDate, monthRange, plural, toISODate } from '../utils/format';
+
+// Os gráficos ficam no fim da tela e a biblioteca deles é grande: carregam depois dos números.
+const IncomeExpenseChart = lazy(() => import('../features/charts/Charts').then((m) => ({ default: m.IncomeExpenseChart })));
+const HorizontalBars = lazy(() => import('../features/charts/Charts').then((m) => ({ default: m.HorizontalBars })));
+const LineSeries = lazy(() => import('../features/charts/Charts').then((m) => ({ default: m.LineSeries })));
+const Chart = ({ children }: { children: ReactNode }) => <Suspense fallback={<div style={{ height: 240 }} />}>{children}</Suspense>;
 
 function Stat({ label, value, tone, to, hint }: { label: string; value: string; tone?: 'pos' | 'neg'; to?: string; hint?: string }) {
   const body = (<><span className="muted small">{label}</span><strong className={tone}>{value}</strong>{hint && <span className="small muted">{hint}</span>}</>);
@@ -152,11 +158,11 @@ export function DashboardPage() {
           <h2 className="section-title">Tendências</h2>
           <div className="chart-grid">
             <ChartCard title="Receitas e despesas" columns={['Mês', 'Receitas', 'Despesas']} rows={d.incomeVsExpense.map((p) => [monthLabel(p.month), formatBRL(p.income), formatBRL(p.expense)])}
-              empty={!hasMovement}><IncomeExpenseChart data={d.incomeVsExpense} /></ChartCard>
+              empty={!hasMovement}><Chart><IncomeExpenseChart data={d.incomeVsExpense} /></Chart></ChartCard>
             <ChartCard title="Para onde foi o dinheiro" columns={['Categoria', 'Valor']} rows={d.expenseByCategory.map((c) => [c.parentName ? `${c.parentName} › ${c.name}` : c.name, formatBRL(c.amount)])} empty={d.expenseByCategory.length === 0}>
-              <HorizontalBars data={d.expenseByCategory.slice(0, 8).map((c) => ({ name: c.parentName ? `${c.parentName} › ${c.name}` : c.name, amount: c.amount }))} />
+              <Chart><HorizontalBars data={d.expenseByCategory.slice(0, 8).map((c) => ({ name: c.parentName ? `${c.parentName} › ${c.name}` : c.name, amount: c.amount }))} /></Chart>
             </ChartCard>
-            <ChartCard title="Saldo das contas" columns={['Mês', 'Saldo']} rows={d.balanceEvolution.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={d.balanceEvolution.every((p) => p.value === 0)}><LineSeries data={d.balanceEvolution} name="Saldo" /></ChartCard>
+            <ChartCard title="Saldo das contas" columns={['Mês', 'Saldo']} rows={d.balanceEvolution.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={d.balanceEvolution.every((p) => p.value === 0)}><Chart><LineSeries data={d.balanceEvolution} name="Saldo" /></Chart></ChartCard>
             <section className="card" aria-labelledby="next-title">
               <h2 id="next-title">Já previsto para os próximos meses</h2>
               {d.forecastNextMonths.every((f) => f.value === 0) ? <p className="muted">Nada previsto ainda.</p> :

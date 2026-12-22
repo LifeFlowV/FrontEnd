@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { QuickAdd } from '../features/quickAdd/QuickAdd';
@@ -97,7 +97,7 @@ export function AppLayout() {
           </nav>
         )}
         <main id="conteudo" className="content" tabIndex={-1}>
-          {lookups.isLoading ? <InlineLoading label="Carregando…" /> : <Outlet />}
+          {lookups.isLoading ? <InlineLoading label="Carregando…" /> : <Suspense fallback={<InlineLoading label="Carregando…" />}><Outlet /></Suspense>}
         </main>
       </div>
 

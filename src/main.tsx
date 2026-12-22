@@ -13,6 +13,15 @@ import { shouldRetryTransientApiError, transientApiRetryDelay } from './services
 import './styles/global.css';
 import './styles/modules.css';
 
+// Depois de uma publicação nova, a aba aberta pode pedir um pedaço que não existe mais: recarregar resolve.
+// Se acabou de recarregar, deixa o erro aparecer para não ficar em círculo.
+window.addEventListener('vite:preloadError', (event) => {
+  if (Date.now() - Number(sessionStorage.getItem('lifeflow:reload') ?? 0) < 60_000) return;
+  sessionStorage.setItem('lifeflow:reload', String(Date.now()));
+  event.preventDefault();
+  window.location.reload();
+});
+
 registerServiceWorker();
 setupNativeApp();
 

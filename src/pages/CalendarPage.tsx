@@ -6,7 +6,7 @@ import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import { AlertTriangle, CheckSquare, Square } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { FilterPanel } from '../components/FilterPanel';
@@ -43,6 +43,9 @@ type Dlg =
 export function CalendarPage() {
   const navigate = useNavigate();
   const calendarRef = useRef<FullCalendar>(null);
+  const calendarBox = useRef<HTMLDivElement>(null);
+  // As setas do calendário vêm marcadas como imagem sem descrição; o botão já diz o que faz.
+  useEffect(() => { calendarBox.current?.querySelectorAll('.fc-icon').forEach((icon) => icon.setAttribute('aria-hidden', 'true')); });
   // No celular a semana em sete colunas não cabe: abre na lista.
   const [narrow] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
@@ -184,7 +187,7 @@ export function CalendarPage() {
       </FilterPanel>
 
       {query.isError && <InlineError message="Não foi possível carregar o calendário." onRetry={() => void query.refetch()} />}
-      <div className="card calendar-card" aria-busy={query.isFetching}>
+      <div ref={calendarBox} className="card calendar-card" aria-busy={query.isFetching}>
         <FullCalendar
           ref={calendarRef}
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
