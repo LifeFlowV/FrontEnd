@@ -6,6 +6,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 
 public class ReminderReceiver extends BroadcastReceiver {
@@ -13,15 +14,20 @@ public class ReminderReceiver extends BroadcastReceiver {
 
   @Override
   public void onReceive(Context context, Intent intent) {
+    // sem permissão o Android descarta o aviso: não marca como entregue, para tentar de novo
+    if (!Reminders.allowed(context)) return;
     NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+    Intent open = new Intent(context, MainActivity.class);
+    open.setData(Uri.parse("lifeflow://open/lembretes"));
     Notification.Builder builder = new Notification.Builder(context)
         .setSmallIcon(R.drawable.ic_stat)
         .setContentTitle(intent.getStringExtra("title"))
         .setContentText(intent.getStringExtra("body"))
         .setAutoCancel(true)
-        .setContentIntent(PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), 0x04000000));
+        .setContentIntent(PendingIntent.getActivity(context, 0, open, 0x04000000));
     if (Build.VERSION.SDK_INT >= 26) channel(manager, builder);
     manager.notify(intent.getDataString().hashCode(), builder.build());
+    Reminders.markFired(context, intent.getStringExtra("id"));
   }
 
   /** Canais existem a partir do Android 8; o android.jar usado no build é mais antigo, por isso a reflexão. */
