@@ -103,8 +103,10 @@ export function ImportStatementPage() {
           <div>
             <strong>Extrato importado.</strong>
             <p className="muted">
-              {plural(result.created, 'lançamento criado', 'lançamentos criados')}
-              {result.settled > 0 && ` e ${plural(result.settled, 'conta prevista dada como paga', 'contas previstas dadas como pagas')}`}
+              {[
+                (result.created > 0 || result.settled === 0) && plural(result.created, 'lançamento criado', 'lançamentos criados'),
+                result.settled > 0 && plural(result.settled, 'conta prevista dada como paga', 'contas previstas dadas como pagas'),
+              ].filter(Boolean).join(' e ')}
               {result.skipped > 0 && `. ${plural(result.skipped, 'linha já estava importada', 'linhas já estavam importadas')}`}.
             </p>
             {result.from && <Link to={`/financas/transacoes?from=${result.from}&to=${result.to}`}>Ver os lançamentos</Link>}
@@ -206,7 +208,7 @@ export function ImportStatementPage() {
           <div className="card import-confirm">
             <p>{entries.length === 0 ? 'Nada marcado para importar.' : <>Entradas <strong className="pos">{formatBRL(incoming)}</strong> · Saídas <strong className="neg">{formatBRL(outgoing)}</strong></>}</p>
             <button type="button" className="btn btn-primary" disabled={entries.length === 0 || !!busy} onClick={() => void save()}>
-              {busy === 'saving' ? 'Importando…' : `Importar ${plural(entries.length, 'lançamento', 'lançamentos')} em ${accountName}`}
+              {busy === 'saving' ? 'Importando…' : entries.length > 0 && entries.every((e) => e.action !== 'CREATE') ? `Dar baixa em ${plural(entries.length, 'conta', 'contas')}` : `Importar ${plural(entries.length, 'lançamento', 'lançamentos')} em ${accountName}`}
             </button>
           </div>
         </>

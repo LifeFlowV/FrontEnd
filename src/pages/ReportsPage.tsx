@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Field, SelectField } from '../components/Field';
+import { FilterPanel } from '../components/FilterPanel';
 import { InlineError, InlineLoading } from '../components/ScreenMessage';
 import { COLORS, ChartCard, HorizontalBars, IncomeExpenseChart, LineSeries, PieByName, SingleBars, StackedObligations, monthLabel } from '../features/charts/Charts';
 import { categoryOptions, useLookups } from '../hooks/useLookups';
@@ -13,7 +14,7 @@ export function ReportsPage() {
   const [tab, setTab] = useState<Tab>('financial');
   return (
     <>
-      <header className="page-header"><h1>Relatórios</h1><p className="muted">Calculados a partir dos seus dados reais, respeitando os filtros escolhidos.</p></header>
+      <header className="page-header"><h1>Relatórios</h1><p className="muted">Calculados a partir do que você registrou, com os filtros escolhidos.</p></header>
       <div className="tabs" role="tablist" aria-label="Relatórios">
         {([['financial', 'Financeiro'], ['obligations', 'Obrigações e dívidas'], ['productivity', 'Produtividade']] as [Tab, string][]).map(([k, label]) => (
           <button key={k} role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`} className="tab" onClick={() => setTab(k)}>{label}</button>
@@ -52,13 +53,13 @@ function FinancialTab() {
 
   return (
     <>
-      <section className="card filters" aria-label="Filtros do relatório">
+      <FilterPanel label="Filtros do relatório" activeCount={[categoryId, accountId, methodId].filter(Boolean).length}>
         <Field label="De" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         <Field label="Até" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         <SelectField label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} options={[{ value: '', label: 'Todas' }, ...categoryOptions(lookups.categoryTree)]} />
         <SelectField label="Conta" value={accountId} onChange={(e) => setAccountId(e.target.value)} options={[{ value: '', label: 'Todas' }, ...lookups.accounts.map((a) => ({ value: a.id, label: a.name }))]} />
         <SelectField label="Forma de pagamento" value={methodId} onChange={(e) => setMethodId(e.target.value)} options={[{ value: '', label: 'Todas' }, ...lookups.methods.map((m) => ({ value: m.id, label: m.name }))]} />
-      </section>
+      </FilterPanel>
       {q.isLoading ? <InlineLoading label="Gerando relatório…" /> : q.isError || !r ? <InlineError message="Não foi possível gerar o relatório. Verifique o período (máx. 5 anos)." onRetry={() => void q.refetch()} /> : (
         <>
           <section className="summary-grid"><div className="card stat"><span className="muted small">Receitas</span><strong className="pos">{formatBRL(r.totalIncome)}</strong></div>
@@ -96,8 +97,8 @@ function ObligationsTab() {
       <section className="summary-grid"><div className="card stat"><span className="muted small">Dívidas: saldo restante</span><strong>{formatBRL(r.debtsRemaining)}</strong></div>
         <div className="card stat"><span className="muted small">Total previsto (12 meses)</span><strong>{formatBRL(r.future.reduce((s, m) => s + m.total, 0))}</strong></div></section>
       <div className="chart-grid">
-        <ChartCard title="Obrigações futuras por mês" columns={['Mês', 'Dívidas', 'Faturas', 'Recorrentes', 'Outras', 'Total']} rows={r.future.map((m) => [monthLabel(m.month), formatBRL(m.debts), formatBRL(m.cards), formatBRL(m.recurring), formatBRL(m.other), formatBRL(m.total)])}><StackedObligations data={r.future} /></ChartCard>
-        <ChartCard title="Valores pagos por mês (dívidas e faturas)" columns={['Mês', 'Pago']} rows={r.paidByMonth.map((p) => [monthLabel(p.month), formatBRL(p.value)])}><SingleBars data={r.paidByMonth} name="Pago" /></ChartCard>
+        <ChartCard title="Obrigações futuras por mês" columns={['Mês', 'Dívidas', 'Faturas', 'Recorrentes', 'Outras', 'Total']} rows={r.future.map((m) => [monthLabel(m.month), formatBRL(m.debts), formatBRL(m.cards), formatBRL(m.recurring), formatBRL(m.other), formatBRL(m.total)])} empty={r.future.every((m) => m.total === 0)}><StackedObligations data={r.future} /></ChartCard>
+        <ChartCard title="Valores pagos por mês (dívidas e faturas)" columns={['Mês', 'Pago']} rows={r.paidByMonth.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={r.paidByMonth.every((p) => p.value === 0)}><SingleBars data={r.paidByMonth} name="Pago" /></ChartCard>
         <ChartCard title="Dívidas restantes ao longo do tempo" columns={['Mês', 'Saldo devedor']} rows={r.debtsRemainingHistory.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={r.debtsRemainingHistory.every((p) => p.value === 0)}><LineSeries data={r.debtsRemainingHistory} name="Saldo devedor" color={COLORS.rose} /></ChartCard>
       </div>
     </>

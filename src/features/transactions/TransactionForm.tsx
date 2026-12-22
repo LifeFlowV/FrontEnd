@@ -37,7 +37,7 @@ export function TransactionForm({ initial, defaultType = 'EXPENSE', onSubmit, on
   const editingSettled = initial?.status === 'SETTLED';
   const initialType = initial && (initial.type === 'INCOME' || initial.type === 'EXPENSE') ? initial.type : defaultType;
 
-  const { register, handleSubmit, watch, setError, formState: { errors, isSubmitting } } = useForm<FormData>({
+  const { register, handleSubmit, watch, setError, setValue, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       type: initialType,
@@ -104,14 +104,15 @@ export function TransactionForm({ initial, defaultType = 'EXPENSE', onSubmit, on
         <SelectField label="Categoria" options={categoryOpts} error={errors.categoryId?.message} {...register('categoryId')} />
         <SelectField label="Forma de pagamento" options={paymentOptions} error={errors.paymentMethodId?.message} {...register('paymentMethodId')} />
       </div>
-      <label className="check form-check">
-        <input type="checkbox" disabled={editingSettled} {...register('settled')} />
-        {type === 'INCOME' ? 'Já foi recebida' : 'Já foi paga'}
-      </label>
+      <fieldset className="segmented" disabled={editingSettled}>
+        <legend>Situação</legend>
+        <label><input type="radio" name="situacao" checked={settled} onChange={() => setValue('settled', true)} /><span>{type === 'INCOME' ? 'Já recebi' : 'Já paguei'}</span></label>
+        <label><input type="radio" name="situacao" checked={!settled} onChange={() => setValue('settled', false)} /><span>{type === 'INCOME' ? 'Vou receber' : 'Vou pagar'}</span></label>
+      </fieldset>
       {settled ? (
         <Field label={type === 'INCOME' ? 'Data do recebimento' : 'Data do pagamento'} type="date" max={todayISO()} error={errors.settledDate?.message} {...register('settledDate')} />
       ) : (
-        <Field label="Vencimento" type="date" hint="Enquanto não for liquidada, não altera o saldo atual." {...register('dueDate')} />
+        <Field label="Vencimento" type="date" hint={type === 'INCOME' ? 'O saldo só muda quando você marcar como recebida.' : 'O saldo só muda quando você marcar como paga.'} {...register('dueDate')} />
       )}
       {lookups.tags.length > 0 && (
         <fieldset className="picker">

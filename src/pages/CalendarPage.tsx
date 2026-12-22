@@ -88,7 +88,7 @@ export function CalendarPage() {
     let end = info.event.end;
     if (item.type === 'EVENT' && !allDay && !end) end = new Date(start.getTime() + 60 * 60 * 1000);
     const body = { date: toISODate(start), startTime: allDay ? null : hhmm(start), endTime: allDay || !end ? null : hhmm(end) };
-    const scope = item.recurring ? await choose('Mover qual(is) ocorrência(s)?') : undefined;
+    const scope = item.recurring ? await choose('Mover quais ocorrências?') : undefined;
     if (item.recurring && !scope) { info.revert(); return; }
     try {
       if (item.type === 'TASK') await m.scheduleTask.mutateAsync({ id: item.sourceId, body, scope: scope ?? undefined, occurrence: item.occurrenceDate });
@@ -130,7 +130,7 @@ export function CalendarPage() {
 
   const openEdit = async (item: CalendarItem) => {
     let scope: Scope | undefined;
-    if (item.recurring) { const s = await choose('Editar qual(is) ocorrência(s)?'); if (!s) return; scope = s; }
+    if (item.recurring) { const s = await choose('Editar quais ocorrências?'); if (!s) return; scope = s; }
     try {
       if (item.type === 'TASK') {
         const task = await taskService.get(item.sourceId);
@@ -144,7 +144,7 @@ export function CalendarPage() {
 
   const askDelete = async (item: CalendarItem) => {
     if (item.recurring) {
-      const scope = await choose('Excluir qual(is) ocorrência(s)?');
+      const scope = await choose('Excluir quais ocorrências?');
       if (!scope) return;
       const fn = item.type === 'TASK' ? () => m.removeTask.mutateAsync({ id: item.sourceId, scope, occurrence: item.occurrenceDate }) : () => m.removeEvent.mutateAsync({ id: item.sourceId, scope, occurrence: item.occurrenceDate });
       await run(fn, 'Excluído.'); setDlg(null);

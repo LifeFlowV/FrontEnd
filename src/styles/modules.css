@@ -283,7 +283,9 @@
 .meter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .meter-head > :first-child { font-weight: 560; min-width: 0; overflow-wrap: anywhere; }
 
-.getting-started ol li { display: flex; align-items: center; gap: 12px; padding: 12px 0; flex-wrap: wrap; }
+.getting-started ol li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.getting-started .step-text { flex: 1; min-width: 0; }
+.getting-started .btn { flex: none; }
 .getting-started ol li + li { border-top: 1px solid var(--line); }
 .step-mark { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid var(--line-strong); }
 li[data-done='true'] .step-mark { background: var(--pos); border-color: var(--pos); color: var(--surface); }
@@ -345,7 +347,7 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
 
   .page-header-row .toolbar { width: 100%; margin: 0; }
   .page-header-row .toolbar .btn-primary { order: -1; flex: 1 1 100%; }
-  .page-header-row .toolbar .btn { flex: 1; }
+  .page-header-row .toolbar .btn { flex: 1; white-space: nowrap; }
   .tabs { overflow-x: auto; }
   .tab { white-space: nowrap; padding: 10px 12px; }
 }
@@ -367,7 +369,9 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
 .reminder-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .reminder-text a { font-weight: 600; }
 .reminder-settings { margin-bottom: 16px; }
-.reminder-settings li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; max-width: 460px; }
+.reminder-settings li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; max-width: 460px; }
+.reminder-settings .check { flex: 1; min-width: 0; }
+.reminder-settings select { flex: none; }
 
 /* Importar extrato */
 .back-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: .9rem; text-decoration: none; margin-bottom: 6px; }

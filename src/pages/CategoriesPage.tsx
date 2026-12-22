@@ -78,7 +78,7 @@ function CategoriesPanel() {
   const doRestore = async () => {
     try {
       const { created } = await restoreDefaults.mutateAsync();
-      toast.success(created === 0 ? 'Todas as categorias padrão já existem.' : `${created} categoria(s) padrão restaurada(s).`);
+      toast.success(created === 0 ? 'Todas as categorias padrão já existem.' : `${plural(created, 'categoria padrão restaurada', 'categorias padrão restauradas')}.`);
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {

@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarClock, Copy, Flag, ListChecks, MapPin, Pencil, P
 import { useMemo, useState } from 'react';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { Field, SelectField } from '../components/Field';
+import { FilterPanel } from '../components/FilterPanel';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
 import { EventForm, TaskForm } from '../features/agenda/AgendaForms';
 import { useDebounced } from '../hooks/useDebounced';
@@ -90,12 +91,12 @@ function TasksPanel() {
   return (
     <>
       <div className="toolbar"><button className="btn btn-primary" onClick={() => setDlg({ kind: 'new' })}><Plus size={18} aria-hidden="true" /> Nova tarefa</button></div>
-      <section className="card filters" aria-label="Filtros de tarefas">
+      <FilterPanel label="Filtros de tarefas" activeCount={[status, priority, categoryId, search].filter(Boolean).length}>
         <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value)} options={[{ value: '', label: 'Todos' }, ...(Object.keys(taskStatusLabels) as TaskStatus[]).map((s) => ({ value: s, label: taskStatusLabels[s] }))]} />
         <SelectField label="Prioridade" value={priority} onChange={(e) => setPriority(e.target.value)} options={[{ value: '', label: 'Todas' }, ...(Object.keys(priorityLabels) as TaskPriority[]).map((p) => ({ value: p, label: priorityLabels[p] }))]} />
         <SelectField label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} options={[{ value: '', label: 'Todas' }, ...categoryOptions(lookups.categoryTree)]} />
         <Field label="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Título da tarefa" />
-      </section>
+      </FilterPanel>
       {query.isLoading ? <InlineLoading label="Carregando tarefas…" /> : query.isError ? <InlineError message="Não foi possível carregar as tarefas." onRetry={() => void query.refetch()} /> : tasks.length === 0 ? (
         <div className="card"><EmptyState icon={<ListChecks size={22} />} title="Nenhuma tarefa"><p className="muted">Crie tarefas com data, prioridade e subtarefas.</p>
           <button className="btn btn-primary" onClick={() => setDlg({ kind: 'new' })}><Plus size={18} aria-hidden="true" /> Nova tarefa</button></EmptyState></div>
