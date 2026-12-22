@@ -11,6 +11,8 @@ interface NativeBridge {
 
 interface PendingReminder { key: string; title: string; date: string; startTime: string | null; remindOn: string }
 
+export const isNativeApp = () => 'LifeFlowNative' in window;
+
 export function setupNativeApp(): void {
   const native = (window as unknown as { LifeFlowNative?: NativeBridge }).LifeFlowNative;
   if (!native) return;

@@ -1,6 +1,7 @@
 import { InlineError, InlineLoading } from '../../components/ScreenMessage';
 import { useAuth } from '../../hooks/useAuth';
 import { useNotificationPreference } from '../../hooks/useBrowserNotifications';
+import { isNativeApp } from '../../mobile/native';
 import { useReminderMutations, useReminderSettings } from '../../hooks/useReminders';
 import { useToast } from '../../hooks/useToast';
 import type { ReminderSettings } from '../../types/reminder';
@@ -49,16 +50,22 @@ export function ReminderSettingsPanel() {
           </ul>
         )}
 
-      <label className="check">
-        <input type="checkbox" checked={notify.enabled} disabled={notify.permission === 'unsupported'}
-          onChange={(e) => void notify.setEnabled(e.target.checked)} />
-        Avisar também com notificações deste navegador
-      </label>
-      <p className="muted small">
-        {notify.permission === 'unsupported' ? 'Este navegador não oferece notificações.'
-          : notify.permission === 'denied' ? 'As notificações estão bloqueadas. Libere nas configurações do navegador para este site.'
-          : 'Funciona enquanto o LifeFlow está aberto. Itens com horário avisam de novo uma hora antes.'}
-      </p>
+      {isNativeApp() ? (
+        <p className="muted small">No app para Android os avisos chegam como notificações do celular, mesmo com o app fechado, às 9h e uma hora antes do que tem horário.</p>
+      ) : (
+        <>
+          <label className="check">
+            <input type="checkbox" checked={notify.enabled} disabled={notify.permission === 'unsupported'}
+              onChange={(e) => void notify.setEnabled(e.target.checked)} />
+            Avisar também com notificações deste navegador
+          </label>
+          <p className="muted small">
+            {notify.permission === 'unsupported' ? 'Este navegador não oferece notificações.'
+              : notify.permission === 'denied' ? 'As notificações estão bloqueadas. Libere nas configurações do navegador para este site.'
+              : 'Funciona enquanto o LifeFlow está aberto. Itens com horário avisam de novo uma hora antes.'}
+          </p>
+        </>
+      )}
     </section>
   );
 }
