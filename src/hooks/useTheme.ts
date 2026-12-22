@@ -15,7 +15,7 @@ function read(): ThemeChoice {
 function apply(choice: ThemeChoice) {
   const theme = choice === 'system' ? (window.matchMedia(DARK).matches ? 'dark' : 'light') : choice;
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171A26' : '#FFFFFF');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0A1466' : '#0224CE');
 }
 
 const subscribe = (onChange: () => void) => {

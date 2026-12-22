@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#0224CE" />
     <script>
       // Aplica o tema escolhido antes da primeira pintura (ver src/hooks/useTheme.ts).
       (function () {
@@ -11,6 +11,7 @@
         try { t = localStorage.getItem('lifeflow:theme'); } catch (e) { /* armazenamento bloqueado */ }
         if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
+        if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0A1466');
       })();
     </script>
     <link rel="icon" type="image/png" href="/favicon.png" />
