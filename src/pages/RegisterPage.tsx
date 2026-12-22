@@ -50,6 +50,7 @@ export function RegisterPage() {
         <Field label="Senha" type="password" autoComplete="new-password" hint={passwordHint} error={errors.password?.message} {...register('password')} />
         <Field label="Confirmar senha" type="password" autoComplete="new-password" error={errors.confirm?.message} {...register('confirm')} />
         <button className="btn btn-primary btn-block" disabled={isSubmitting}>{isSubmitting ? 'Criando…' : 'Criar conta'}</button>
+        <p className="auth-legal muted">Ao criar a conta, você declara ter 18 anos ou mais, concorda com os <a href="/termos" target="_blank" rel="noreferrer">Termos de Uso</a> e declara que leu a <a href="/privacidade" target="_blank" rel="noreferrer">Política de Privacidade</a>.</p>
       </form>
       <p className="auth-switch">Já tem conta? <Link to="/entrar">Entrar</Link></p>
     </AuthLayout>

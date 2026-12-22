@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ChangePasswordPanel } from '../features/settings/ChangePasswordPanel';
 import { UserDataPanel } from '../features/settings/UserDataPanel';
 import { PaymentMethodsPanel } from '../features/transactions/PaymentMethodsPanel';
@@ -21,6 +22,11 @@ export function SettingsPage() {
       <ChangePasswordPanel />
       <PaymentMethodsPanel />
       <UserDataPanel />
+      <section className="card" aria-labelledby="legal-title">
+        <h2 id="legal-title">Privacidade e termos</h2>
+        <p><Link to="/privacidade">Política de Privacidade</Link></p>
+        <p><Link to="/termos">Termos de Uso</Link></p>
+      </section>
     </>
   );
 }

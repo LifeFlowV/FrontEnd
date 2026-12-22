@@ -11,6 +11,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { InlineLoading } from './components/ScreenMessage';
 import { modules, type ModuleDef } from './routes/modules';
 
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const ImportStatementPage = lazy(() => import('./pages/ImportStatementPage').then((m) => ({ default: m.ImportStatementPage })));
@@ -50,6 +51,8 @@ export default function App() {
   return (
     <Suspense fallback={<InlineLoading label="Carregando…" />}>
     <Routes>
+      <Route path="/privacidade" element={<LegalPage doc="privacidade" />} />
+      <Route path="/termos" element={<LegalPage doc="termos" />} />
       <Route element={<GuestRoute />}>
         <Route path="/entrar" element={<LoginPage />} />
         <Route path="/cadastro" element={<RegisterPage />} />

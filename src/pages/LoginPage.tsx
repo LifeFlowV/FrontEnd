@@ -43,6 +43,7 @@ export function LoginPage() {
         <button className="btn btn-primary btn-block" disabled={isSubmitting}>{isSubmitting ? 'Entrando…' : 'Entrar'}</button>
       </form>
       <p className="auth-switch">Ainda não tem conta? <Link to="/cadastro">Criar conta</Link></p>
+      <p className="auth-legal"><Link to="/termos">Termos de Uso</Link> · <Link to="/privacidade">Política de Privacidade</Link></p>
     </AuthLayout>
   );
 }
