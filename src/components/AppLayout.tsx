@@ -7,6 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import { Dialog } from './Dialog';
 import { Logo } from './Logo';
 import { ProfileMenu } from './ProfileMenu';
+import { ReminderBell } from './ReminderBell';
 
 export function AppLayout() {
   const location = useLocation();
@@ -53,7 +54,10 @@ export function AppLayout() {
 
       {/* Computador: menu lateral */}
       <aside className="sidebar">
-        <NavLink to="/" className="brand" aria-label="LifeFlow, ir para o Início"><Logo size={30} /> <span>LifeFlow</span></NavLink>
+        <div className="side-head">
+          <NavLink to="/" className="brand" aria-label="LifeFlow, ir para o Início"><Logo size={30} /> <span>LifeFlow</span></NavLink>
+          <ReminderBell />
+        </div>
         <button type="button" className="btn btn-primary new-btn" onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" /> Novo</button>
         <nav className="sidenav" aria-label="Principal">
           {mainNav.map((entry) => entry.kind === 'group' ? (
@@ -71,9 +75,10 @@ export function AppLayout() {
       </aside>
 
       <div className="main-col">
-        {/* Celular: marca e perfil no topo; atalhos da seção logo abaixo */}
+        {/* Celular: marca, lembretes e perfil no topo; atalhos da seção logo abaixo */}
         <header className="topbar">
           <NavLink to="/" className="brand" aria-label="LifeFlow, ir para o Início"><Logo size={28} /> <span>LifeFlow</span></NavLink>
+          <ReminderBell />
           <ProfileMenu />
         </header>
         {section && (

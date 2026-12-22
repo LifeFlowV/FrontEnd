@@ -358,3 +358,13 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
   .tree-head > .row-actions { order: 5; width: auto; margin-left: auto; }
   .tree-head ~ .subs-toggle { padding-left: 0; margin-top: -38px; min-height: 42px; }
 }
+
+/* Lembretes */
+.reminder-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.reminder-list li:first-child { border-top: 0; }
+.reminder-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.reminder-icon.neg { color: var(--neg); }
+.reminder-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.reminder-text a { font-weight: 600; }
+.reminder-settings { margin-bottom: 16px; }
+.reminder-settings li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; max-width: 460px; }

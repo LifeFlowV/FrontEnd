@@ -158,6 +158,12 @@ button { font: inherit; color: inherit; }
 .theme-switch input:checked + span { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); }
 .theme-switch input:focus-visible + span { outline: 3px solid var(--accent-text); outline-offset: 1px; }
 
+.reminder-bell { position: relative; display: grid; place-items: center; width: 40px; height: 40px; margin-left: auto; border-radius: 50%; color: var(--muted); flex: none; }
+.reminder-bell:hover { background: var(--paper); color: var(--text); }
+.reminder-bell[aria-current='page'] { background: var(--accent-soft); color: var(--accent); }
+.reminder-count { position: absolute; top: 2px; right: 0; min-width: 18px; padding: 0 4px; border-radius: 999px; background: var(--neg); color: #fff; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; }
+.reminder-bell + .profile { margin-left: -16px; }
+
 /* Conteúdo */
 .content { max-width: 1180px; margin: 0 auto; padding: 32px 28px 72px; }
 .content:focus { outline: none; }
@@ -192,6 +198,7 @@ button { font: inherit; color: inherit; }
   .sidebar { display: none; }
   .topbar { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 30; height: calc(var(--bar-h) + var(--safe-t)); padding: var(--safe-t) 14px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
   .profile-name, .topbar .profile-btn .chevron { display: none; }
+  .reminder-bell + .profile { margin-left: -4px; }
   .profile-btn { padding: 4px; }
   .subnav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .subnav::-webkit-scrollbar { display: none; }
@@ -218,3 +225,6 @@ button { font: inherit; color: inherit; }
   .field input, .field select { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .chevron, .btn { transition: none; } }
+
+/* Computador: sino ao lado da marca, no menu lateral */
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
