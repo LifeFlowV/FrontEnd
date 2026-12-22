@@ -34,6 +34,7 @@
   --surface-2: #EDEFF8;
   --line: #DFE2F1;
   --line-strong: #B4BADA;
+  --input-line: #848BB3;
   --shadow: 0 1px 2px rgba(12,24,100,.06);
   --shadow-lg: 0 16px 40px rgba(12,24,100,.18);
   /* Séries dos gráficos, em ordem fixa (validadas para daltonismo em cada tema). */
@@ -81,6 +82,7 @@
   --surface-2: #1D2247;
   --line: #272D58;
   --line-strong: #464E86;
+  --input-line: #646DA8;
   --shadow: none;
   --shadow-lg: 0 16px 40px rgba(0,0,0,.55);
   --chart-income: #62B54E;
@@ -122,7 +124,7 @@ button { font: inherit; color: inherit; }
 /* Formulários */
 .field { margin-bottom: 14px; min-width: 0; }
 .field label { display: block; font-weight: 600; margin-bottom: 4px; }
-.field input, .field select { width: 100%; min-height: 42px; font: inherit; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.field input, .field select { width: 100%; min-height: 42px; font: inherit; padding: 9px 12px; border: 1px solid var(--input-line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 .field input[aria-invalid='true'], .field select[aria-invalid='true'] { border-color: var(--neg); border-width: 2px; }
 .field-error { color: var(--neg); margin: 4px 0 0; font-size: .9rem; }
 .field-error::before { content: '⚠ '; }
@@ -132,6 +134,10 @@ button { font: inherit; color: inherit; }
 .password { position: relative; }
 .password input { padding-right: 46px; }
 .password .icon-btn { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
+
+/* Caixa desmarcada: a do navegador fica cinza no tema escuro e parece desativada. A marcada segue nativa. */
+:where(input[type='checkbox']) { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+input[type='checkbox']:where(:not(:checked)) { appearance: none; -webkit-appearance: none; border: 1.5px solid var(--input-line); border-radius: 4px; background: var(--surface); }
 
 /* Autenticação */
 .auth { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(320px, 5fr) 6fr; }
@@ -251,7 +257,7 @@ button { font: inherit; color: inherit; }
   .profile-btn { padding: 4px; }
   .subnav { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .subnav::-webkit-scrollbar { display: none; }
-  .subnav a { flex: none; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 600; font-size: .9rem; text-decoration: none; }
+  .subnav a { flex: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 600; font-size: .9rem; text-decoration: none; }
   .subnav a[aria-current='page'] { background: var(--accent); border-color: var(--accent); color: #fff; }
   .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: calc(var(--tab-h) + var(--safe-b)); padding-bottom: var(--safe-b); background: var(--surface); border-top: 1px solid var(--line); }
   .tab-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: .72rem; font-weight: 600; text-decoration: none; }

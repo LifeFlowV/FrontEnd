@@ -105,7 +105,7 @@ export function DashboardPage() {
           {!noAccountYet && <section className="summary-grid summary-month" aria-label="Resumo do mês">
             <Stat label="Entrou no mês" value={formatBRL(d.monthIncome)} tone={d.monthIncome > 0 ? 'pos' : undefined} to={txLink('&type=INCOME&status=SETTLED')} />
             <Stat label="Saiu no mês" value={formatBRL(d.monthExpense)} tone={d.monthExpense > 0 ? 'neg' : undefined} to={txLink('&type=EXPENSE&status=SETTLED')} hint="Com as parcelas do cartão" />
-            <Stat label="Resultado" value={formatBRL(d.monthResult)} tone={d.monthResult < 0 ? 'neg' : d.monthResult > 0 ? 'pos' : undefined} />
+            <Stat label="Resultado" value={formatBRL(d.monthResult)} tone={d.monthResult < 0 ? 'neg' : d.monthResult > 0 ? 'pos' : undefined} hint="Entrou menos saiu" />
           </section>}
 
           <div className="dash-columns">

@@ -193,12 +193,16 @@ export function CalendarPage() {
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
           locale={ptBrLocale}
           initialView={narrow ? 'listWeek' : 'timeGridWeek'}
-          views={{ timeGrid: { contentHeight: 620 }, timeGridThreeDay: { type: 'timeGrid', duration: { days: 3 }, buttonText: '3 dias' } }}
+          views={{
+            // Grade de horas com altura fixa: cabe na tela e abre às 07:00, sem 24 horas de rolagem na página.
+            timeGrid: { contentHeight: 620 }, dayGrid: { contentHeight: 'auto' }, list: { contentHeight: 'auto' },
+            timeGridThreeDay: { type: 'timeGrid', duration: { days: 3 }, buttonText: '3 dias' },
+          }}
           headerToolbar={narrow ? { left: 'prev,next', center: 'title', right: 'today' } : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listWeek' }}
           footerToolbar={narrow ? { center: 'listWeek,timeGridDay,timeGridThreeDay,dayGridMonth' } : false}
           buttonText={{ today: 'Hoje', month: 'Mês', week: 'Semana', day: 'Dia', list: 'Lista' }}
           noEventsContent="Nada marcado neste período."
-          height="auto" nowIndicator selectable selectMirror editable eventDurationEditable eventStartEditable scrollTime="07:00:00" slotDuration="00:30:00"
+          eventInteractive nowIndicator selectable selectMirror editable eventDurationEditable eventStartEditable scrollTime="07:00:00" slotDuration="00:30:00"
           events={events} eventContent={eventContent} datesSet={onDatesSet} select={onSelect}
           eventClick={(arg: EventClickArg) => setDlg({ kind: 'detail', item: arg.event.extendedProps.item as CalendarItem })}
           eventDrop={(info) => void reschedule(info)} eventResize={(info) => void reschedule(info)}
