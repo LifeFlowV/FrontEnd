@@ -10,7 +10,7 @@ const chapters = [
   },
   {
     title: '2. Registre receitas, despesas e transferências',
-    text: 'Em Transações, informe descrição, valor, data, conta e categoria. Uma movimentação planejada aparece nos compromissos futuros; ao efetivá-la, ela passa a compor o realizado. Transferências movimentam valores entre duas contas sem tratá-los como renda ou despesa.',
+    text: 'Em Transações, informe descrição, valor, data, conta e categoria. Uma movimentação planejada aparece nos compromissos futuros; ao efetivá-la, ela passa a compor o realizado. Transferências movimentam valores entre duas contas sem tratá-los como renda ou despesa. Para não digitar tudo, use Importar extrato e confira antes de salvar.',
     links: [{ label: 'Abrir transações', to: '/financas/transacoes' }],
     tips: ['Use a data de competência para indicar a que período o lançamento pertence.', 'Informe vencimento para contas ainda pendentes.', 'Use Transferência para aportes e movimentações entre contas próprias.'],
   },
@@ -22,7 +22,7 @@ const chapters = [
   },
   {
     title: '4. Planeje tarefas e compromissos',
-    text: 'O Calendário reúne tarefas, eventos e vencimentos financeiros. Tarefas podem ter data, horário, prioridade, etiquetas, subtarefas e recorrência. Eventos registram compromissos e podem avisar sobre conflitos de horário.',
+    text: 'O Calendário reúne tarefas, eventos e vencimentos financeiros. Tarefas podem ter data, horário, prioridade, etiquetas, subtarefas e recorrência. Eventos registram compromissos e podem avisar sobre conflitos de horário. O sino no topo mostra o que está atrasado ou chegando.',
     links: [{ label: 'Calendário', to: '/agenda/calendario' }, { label: 'Tarefas', to: '/agenda/tarefas' }, { label: 'Custos de eventos', to: '/agenda/custos' }],
     tips: ['Use prioridades para destacar o que precisa de atenção primeiro.', 'Marque tarefas como concluídas para acompanhar seu histórico.', 'Configure recorrência para compromissos e tarefas repetidos.', 'Em Custos de eventos, estime o gasto de um compromisso e guarde dinheiro para ele.'],
   },

@@ -7,7 +7,7 @@ import { useDebt, useDebtMutations, useDebtSummary, useDebts } from '../hooks/us
 import { useToast } from '../hooks/useToast';
 import { debtStatusLabels, installmentStatusLabels, type Debt, type DebtInput, type DebtInstallment } from '../types/debt';
 import { errorMessage } from '../utils/forms';
-import { formatBRL, formatDate } from '../utils/format';
+import { formatBRL, formatDate, plural } from '../utils/format';
 
 const monthLabel = (ym: string) => { const [y, m] = ym.split('-'); return `${m}/${y}`; };
 type Dlg = { kind: 'new' } | { kind: 'pay'; debt: Debt; installment: DebtInstallment } | { kind: 'delete'; debt: Debt } | null;
@@ -39,7 +39,7 @@ export function DebtsPage() {
           <div className="card stat"><span className="muted small">Saldo restante</span><strong>{formatBRL(s.totalRemaining)}</strong><span className="small muted">de {formatBRL(s.totalDue)} devidos</span></div>
           <div className="card stat"><span className="muted small">Total pago</span><strong className="pos">{formatBRL(s.totalPaid)}</strong><span className="small muted">Original: {formatBRL(s.totalOriginal)}</span></div>
           <div className="card stat"><span className="muted small">Dívidas ativas</span><strong>{s.activeDebts}</strong><span className="small muted">{s.remainingInstallments} parcelas restantes</span></div>
-          <div className="card stat"><span className="muted small">Vencido</span><strong className={s.overdueAmount > 0 ? 'neg' : ''}>{formatBRL(s.overdueAmount)}</strong><span className="small muted">{s.overdueInstallments} parcela(s) em atraso</span></div>
+          <div className="card stat"><span className="muted small">Vencido</span><strong className={s.overdueAmount > 0 ? 'neg' : ''}>{formatBRL(s.overdueAmount)}</strong><span className="small muted">{plural(s.overdueInstallments, 'parcela em atraso', 'parcelas em atraso')}</span></div>
         </section>
       )}
 

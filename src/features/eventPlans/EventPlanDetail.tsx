@@ -49,7 +49,7 @@ export function EventPlanDetail({ plan }: { plan: EventPlan }) {
       <span className={`num-inline ${item.selected ? '' : 'muted'}`}>{formatBRL(item.amount)}</span>
       <span className="row-actions">
         {item.cardPurchaseId && <button type="button" className="icon-btn" title="Desfazer vínculo com a compra" aria-label={`Desfazer vínculo de ${item.description} com a compra no cartão`} onClick={() => setUnlinking(item)}><Unlink size={17} /></button>}
-        {item.selected && !item.transactionId && !item.cardPurchaseId && <button type="button" className="icon-btn" title="Registrar despesa" aria-label={`Registrar despesa de ${item.description}`} onClick={() => setPaying(item)}><Receipt size={17} /></button>}
+        {item.selected && !item.transactionId && !item.cardPurchaseId && <button type="button" className="btn btn-sm" aria-label={`Registrar despesa de ${item.description}`} onClick={() => setPaying(item)}><Receipt size={15} aria-hidden="true" /> Registrar despesa</button>}
         <button type="button" className="icon-btn" title="Editar" aria-label={`Editar ${item.description}`} onClick={() => setEditing(item)}><Pencil size={17} /></button>
         <button type="button" className="icon-btn" title="Excluir" aria-label={`Excluir ${item.description}`} onClick={() => setRemoving(item)}><Trash2 size={17} /></button>
       </span>
@@ -68,7 +68,7 @@ export function EventPlanDetail({ plan }: { plan: EventPlan }) {
         <div className="card stat"><span className="muted small">Custo estimado</span><strong>{formatBRL(plan.estimated)}</strong><span className="small muted">Já pago: {formatBRL(plan.paid)}</span></div>
         <div className="card stat"><span className="muted small">Guardado agora</span><strong>{formatBRL(plan.held)}</strong><span className="small muted">Reservado no total: {formatBRL(plan.reserved)}</span></div>
         <div className="card stat"><span className="muted small">Falta guardar</span><strong className={plan.toReserve > 0 ? 'warn' : 'pos'}>{formatBRL(plan.toReserve)}</strong>
-          <span className="small muted">{plan.perWeek !== null ? `Cerca de ${formatBRL(plan.perWeek)} por semana` : plan.offSeries ? 'Fora da repetição' : !open ? 'Evento encerrado' : plan.toReserve > 0 ? 'Prazo encerrado' : 'Tudo coberto'}</span></div>
+          <span className="small muted">{plan.perWeek !== null ? `Cerca de ${formatBRL(plan.perWeek)} por semana` : plan.offSeries ? 'Fora da repetição' : !open ? 'Evento encerrado' : plan.toReserve > 0 ? 'Prazo encerrado' : plan.estimated > 0 ? 'Tudo coberto' : 'Liste os custos abaixo'}</span></div>
       </section>
       {plan.estimated > 0 && open && <div className="progress" style={{ marginBottom: 18 }} role="img" aria-label={`${covered}% do custo coberto`}><div style={{ width: `${covered}%` }} /></div>}
 

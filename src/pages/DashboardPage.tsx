@@ -49,7 +49,7 @@ export function DashboardPage() {
   const txLink = (extra = '') => `/financas/transacoes?from=${range.from}&to=${range.to}${extra}`;
 
   const hasAccount = (accounts.data?.length ?? 0) > 0;
-  const hasMovement = !!d && d.incomeVsExpense.some((p) => p.income !== 0 || p.expense !== 0);
+  const hasMovement = !!d && (d.billsToPay > 0 || d.incomeVsExpense.some((p) => p.income !== 0 || p.expense !== 0));
   const hasPlan = (plans.data?.events.length ?? 0) > 0;
   const starting = !!d && accounts.isSuccess && budgets.isSuccess && (!hasAccount || (!hasMovement && !hasPlan));
 
