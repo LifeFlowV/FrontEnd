@@ -202,7 +202,7 @@ button { font: inherit; color: inherit; }
   .profile-name, .topbar .profile-btn .chevron { display: none; }
   .reminder-bell + .profile { margin-left: -4px; }
   .profile-btn { padding: 4px; }
-  .subnav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .subnav { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .subnav::-webkit-scrollbar { display: none; }
   .subnav a { flex: none; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 600; font-size: .9rem; text-decoration: none; }
   .subnav a[aria-current='page'] { background: var(--accent); border-color: var(--accent); color: #fff; }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { QuickAdd } from '../features/quickAdd/QuickAdd';
@@ -43,6 +43,12 @@ export function AppLayout() {
   };
   useEffect(() => { document.getElementById('conteudo')?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [pathname]);
   const [adding, setAdding] = useState(false);
+  const subnav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = subnav.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && active) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
   useEffect(() => { setAdding(false); }, [pathname]);
   const here = modules.find((m) => pathname === `/${m.path}`);
   useEffect(() => {
@@ -86,7 +92,7 @@ export function AppLayout() {
           <ProfileMenu />
         </header>
         {section && (
-          <nav className="subnav" aria-label={section.label}>
+          <nav ref={subnav} className="subnav" aria-label={section.label}>
             {section.items.map(({ key, path, label }) => <NavLink key={key} to={`/${path}`}>{label}</NavLink>)}
           </nav>
         )}
