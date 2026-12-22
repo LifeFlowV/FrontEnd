@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, BarChart3, Bell, Calculator, CalendarDays, CreditCard, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
+  ArrowLeftRight, BarChart3, Bell, Calculator, CalendarDays, CreditCard, FileUp, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -21,6 +21,8 @@ export const modules: ModuleDef[] = [
     summary: 'Receitas, despesas e transferências com saldo realizado e previsto.',
     features: ['Receitas, despesas e transferências', 'Filtros por período, categoria e conta', 'Planejado × efetivado'],
   },
+  // Sem item de menu: abre pelo botão da tela de Transações.
+  { key: 'importar', path: 'financas/importar', label: 'Importar extrato', icon: FileUp },
   {
     key: 'contas', path: 'financas/contas', label: 'Contas', icon: Landmark,
     summary: 'Contas correntes, poupanças, carteiras e investimentos.',

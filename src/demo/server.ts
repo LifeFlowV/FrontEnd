@@ -181,6 +181,72 @@ on('POST', '/transfers', ({ db, body }) => {
   db.transactions.push(makeTx({ ...common, type: 'TRANSFER_OUT', accountId: body.fromAccountId }), makeTx({ ...common, type: 'TRANSFER_IN', accountId: body.toAccountId }));
 });
 
+// ---------- importação de extrato (casamento simplificado: sem faturas e dívidas) ----------
+
+interface ImportLine { ref: string; date: string; amount: number; description: string }
+
+const importedRefs = (db: Db, accountId: string) => new Set(db.transactions.filter((t) => t.accountId === accountId && t.importRef).map((t) => t.importRef!));
+
+on('POST', '/imports/preview', ({ db, body }) => {
+  const account = find(db.accounts, body.accountId);
+  const refs = importedRefs(db, account.id);
+  const used = new Set<string>();
+  const near = (a: string | null, b: string, days: number) => !!a && Math.abs(daysBetween(a, b)) <= days;
+  const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
+  const lines = (body.lines as ImportLine[]).map((line) => {
+    const out = { ref: line.ref, status: 'NEW', matchId: null as string | null, matchDescription: null as string | null, matchDate: null as string | null, suggestedCategoryId: null as string | null };
+    if (refs.has(line.ref)) return { ...out, status: 'IMPORTED' };
+    if (line.date > today()) return { ...out, status: 'FUTURE' };
+    if (line.date < account.openingDate) return { ...out, status: 'BEFORE_OPENING' };
+    const type = line.amount < 0 ? 'EXPENSE' : 'INCOME';
+    out.suggestedCategoryId = db.transactions.find((t) => t.type === type && t.categoryId && plain(t.description) === plain(line.description))?.categoryId ?? null;
+    const same = db.transactions.filter((t) => !used.has(t.id) && t.accountId === account.id && !t.reversed && !t.reversalOfId && t.status !== 'CANCELED'
+      && money(signed(t)) === money(line.amount));
+    const registered = same.find((t) => t.status === 'SETTLED' && (t.importRef ? t.settledDate === line.date : near(t.settledDate, line.date, 3) || near(t.competenceDate, line.date, 3)));
+    const planned = same.find((t) => t.status === 'PLANNED' && near(t.dueDate ?? t.competenceDate, line.date, 10));
+    const match = registered ?? planned;
+    if (match) {
+      used.add(match.id);
+      return { ...out, status: registered ? 'REGISTERED' : 'PLANNED', matchId: match.id, matchDescription: match.description, matchDate: registered ? match.settledDate : match.dueDate };
+    }
+    for (const r of db.recurring) {
+      if (!r.active || r.accountId !== account.id || r.type !== type || money(r.amount) !== money(Math.abs(line.amount))) continue;
+      const date = recurringDates(r, addDays(line.date, -10), addDays(line.date, 10)).find((d) => !used.has(`${r.id}@${d}`));
+      if (date) {
+        used.add(`${r.id}@${date}`);
+        return { ...out, status: 'RECURRING', matchId: r.id, matchDescription: r.description, matchDate: date };
+      }
+    }
+    return out;
+  });
+  return { openingDate: account.openingDate, lines };
+});
+
+on('POST', '/imports', ({ db, body }) => {
+  const account = find(db.accounts, body.accountId);
+  const refs = importedRefs(db, account.id);
+  const done = { created: 0, settled: 0, skipped: 0 };
+  for (const { line, action, categoryId, matchId, matchDate } of body.entries) {
+    if (refs.has(line.ref)) { done.skipped += 1; continue; }
+    refs.add(line.ref);
+    if (line.date > today() || line.date < account.openingDate) fail(`"${line.description}": data fora do período da conta.`, 'entries', 422);
+    const common = { settledDate: line.date, status: 'SETTLED' as const, importRef: line.ref };
+    if (action === 'CREATE') {
+      db.transactions.push(makeTx({ ...common, type: line.amount < 0 ? 'EXPENSE' : 'INCOME', description: line.description.slice(0, 120), amount: money(Math.abs(line.amount)), accountId: account.id, categoryId, competenceDate: line.date }));
+      done.created += 1;
+    } else if (action === 'SETTLE_PLANNED') {
+      Object.assign(find(db.transactions, matchId), common);
+      done.settled += 1;
+    } else {
+      const r = find(db.recurring, matchId);
+      r.settled.push(matchDate);
+      db.transactions.push(makeTx({ ...common, type: r.type, description: r.description, amount: r.amount, accountId: r.accountId, categoryId: r.categoryId, paymentMethodId: r.paymentMethodId, competenceDate: matchDate, sourceType: 'RECURRING' }));
+      done.settled += 1;
+    }
+  }
+  return done;
+});
+
 // ---------- orçamentos ----------
 
 function budgetView(db: Db, b: Db['budgets'][number]) {

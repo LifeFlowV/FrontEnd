@@ -11,6 +11,7 @@ export interface Tx extends Row {
   dueDate: string | null; settledDate: string | null; status: 'PLANNED' | 'SETTLED' | 'CANCELED'; accountId: string;
   categoryId: string | null; paymentMethodId: string | null; notes: string | null; transferGroupId: string | null;
   reversalOfId: string | null; reversed: boolean; sourceType: 'DEBT_PAYMENT' | 'INVOICE_PAYMENT' | 'RECURRING' | null; tagIds: string[];
+  importRef?: string; // linha do extrato importado
 }
 export interface Budget extends Row { categoryId: string; month: string; limitAmount: number }
 export interface Card extends Row { name: string; institution: string | null; brand: string | null; creditLimit: number; closingDay: number; dueDay: number; paymentAccountId: string; active: boolean; notes: string | null }

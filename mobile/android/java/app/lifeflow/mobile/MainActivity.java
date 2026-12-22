@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -25,6 +26,8 @@ public class MainActivity extends Activity {
   private WebView web;
   private String startUrl;
   private String appHost;
+  private static final int PICK_FILE = 2;
+  private ValueCallback<Uri[]> fileCallback;
 
   @Override
   protected void onCreate(Bundle state) {
@@ -41,7 +44,23 @@ public class MainActivity extends Activity {
     settings.setAllowContentAccess(false);
     web.setBackgroundColor(0xFF4B3FD4);
     web.addJavascriptInterface(new Bridge(), "LifeFlowNative");
-    web.setWebChromeClient(new WebChromeClient());
+    web.setWebChromeClient(new WebChromeClient() {
+      // Sem isto o <input type="file"> (importar extrato) não abre nada dentro do app.
+      @Override
+      public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+        if (fileCallback != null) fileCallback.onReceiveValue(null);
+        fileCallback = callback;
+        // tipo livre: o Android não conhece a extensão .ofx e esconderia o arquivo
+        Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try {
+          startActivityForResult(Intent.createChooser(pick, "Escolher extrato"), PICK_FILE);
+        } catch (RuntimeException e) {
+          fileCallback = null;
+          return false;
+        }
+        return true;
+      }
+    });
     web.setWebViewClient(new WebViewClient() {
       @Override
       public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -108,6 +127,15 @@ public class MainActivity extends Activity {
     if (name.endsWith(".woff2")) return "font/woff2";
     if (name.endsWith(".webmanifest") || name.endsWith(".json")) return "application/json";
     return "application/octet-stream";
+  }
+
+  @Override
+  protected void onActivityResult(int request, int result, Intent data) {
+    super.onActivityResult(request, result, data);
+    if (request != PICK_FILE || fileCallback == null) return;
+    Uri file = result == RESULT_OK && data != null ? data.getData() : null;
+    fileCallback.onReceiveValue(file == null ? null : new Uri[] {file});
+    fileCallback = null;
   }
 
   @Override

@@ -80,9 +80,9 @@ export const useTransactionSummary = (filters: TransactionFilters) =>
   useQuery({ queryKey: ['transactions', 'summary', filters], queryFn: () => transactionService.summary(filters) });
 
 /** Qualquer alteração financeira invalida saldos, listas, faturas, dívidas, calendário e dashboard. */
-function useInvalidateFinance() {
+export function useInvalidateFinance() {
   const queryClient = useQueryClient();
-  return () => Promise.all(['transactions', 'accounts', 'dashboard', 'reports', 'calendar', 'invoices', 'cards', 'debts', 'event-plans', 'reminders'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+  return () => Promise.all(['transactions', 'accounts', 'dashboard', 'reports', 'calendar', 'invoices', 'cards', 'debts', 'event-plans', 'reminders', 'recurring', 'budgets'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
 }
 
 export function useTransactionMutations() {

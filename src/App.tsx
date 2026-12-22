@@ -22,6 +22,7 @@ import { modules, type ModuleDef } from './routes/modules';
 
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const ImportStatementPage = lazy(() => import('./pages/ImportStatementPage').then((m) => ({ default: m.ImportStatementPage })));
 const EventPlansPage = lazy(() => import('./pages/EventPlansPage').then((m) => ({ default: m.EventPlansPage })));
 const RemindersPage = lazy(() => import('./pages/RemindersPage').then((m) => ({ default: m.RemindersPage })));
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
@@ -30,6 +31,7 @@ function pageFor(m: ModuleDef) {
   switch (m.key) {
     case 'contas': return <AccountsPage />;
     case 'transacoes': return <TransactionsPage />;
+    case 'importar': return <ImportStatementPage />;
     case 'cartoes': return <CardsPage />;
     case 'dividas': return <DebtsPage />;
     case 'orcamentos': return <BudgetsPage />;
