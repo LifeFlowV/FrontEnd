@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface
     public void shareText(final String fileName, final String text) {
       Intent send = new Intent(Intent.ACTION_SEND);
-      send.setType("text/csv");
+      send.setType(fileName.endsWith(".csv") ? "text/csv" : "text/plain");
       send.putExtra(Intent.EXTRA_SUBJECT, fileName);
       send.putExtra(Intent.EXTRA_TEXT, text);
       startActivity(Intent.createChooser(send, fileName));
