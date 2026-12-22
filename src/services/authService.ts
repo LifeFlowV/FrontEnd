@@ -13,5 +13,7 @@ export const authService = {
   },
   login: (input: LoginInput) => api<User>('/auth/login', { method: 'POST', body: input }),
   register: (input: RegisterInput) => api<User>('/auth/register', { method: 'POST', body: input }),
+  forgotPassword: (email: string) => api<void>('/auth/password/forgot', { method: 'POST', body: { email } }),
+  resetPassword: (token: string, newPassword: string) => api<void>('/auth/password/reset', { method: 'POST', body: { token, newPassword } }),
   logout: () => api<void>('/auth/logout', { method: 'POST' }),
 };

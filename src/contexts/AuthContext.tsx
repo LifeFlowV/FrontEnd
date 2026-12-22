@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { onUnauthorized } from '../services/api';
 import { authService } from '../services/authService';
 import type { LoginInput, RegisterInput, User } from '../types/auth';
 
@@ -34,6 +35,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(['me'], null);
     },
   });
+
+  // Sessão encerrada no servidor (senha trocada em outro aparelho, por exemplo): volta para a tela de entrada.
+  useEffect(
+    () => onUnauthorized(() => {
+      if (!queryClient.getQueryData(['me'])) return;
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
+      queryClient.setQueryData(['me'], null);
+    }),
+    [queryClient],
+  );
 
   const refetch = useCallback(() => void meQuery.refetch(), [meQuery]);
 

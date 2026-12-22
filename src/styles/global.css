@@ -101,6 +101,7 @@ button { font: inherit; color: inherit; }
 .field-error::before { content: '⚠ '; }
 .field-hint { color: var(--muted); margin: 4px 0 0; font-size: .9rem; }
 .form-error { background: var(--neg-soft); border: 1px solid var(--neg); color: var(--text); padding: 10px 12px; border-radius: var(--radius-sm); }
+.form-success { background: var(--pos-soft); border: 1px solid var(--pos); color: var(--text); padding: 10px 12px; border-radius: var(--radius-sm); }
 .password { position: relative; }
 .password input { padding-right: 46px; }
 .password .icon-btn { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
@@ -117,6 +118,7 @@ button { font: inherit; color: inherit; }
 .auth-panel { display: grid; place-items: center; padding: 32px 20px; }
 .auth-card { width: 100%; max-width: 400px; }
 .auth-switch { margin-top: 18px; text-align: center; }
+.auth-forgot { margin: -6px 0 14px; text-align: right; font-size: .9rem; }
 
 /* Estrutura: menu lateral no computador */
 .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }

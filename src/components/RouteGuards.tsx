@@ -25,3 +25,9 @@ export function GuestRoute() {
   if (user) return <Navigate to="/" replace />;
   return <Outlet />;
 }
+
+/** Para páginas que valem com ou sem sessão: espera o servidor responder, pois é aí que vem o cookie CSRF. */
+export function SessionReadyRoute() {
+  const gate = useAuthGate();
+  return gate ?? <Outlet />;
+}
