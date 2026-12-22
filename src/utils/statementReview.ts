@@ -61,7 +61,7 @@ export function toEntries(lines: StatementLine[], preview: StatementPreview, cho
 /** O que desfazer uma importação faz, em palavras. */
 export function undoText(removed: number, reopened: number): string {
   const parts = [
-    removed > 0 && plural(removed, 'lançamento apagado', 'lançamentos apagados'),
+    removed > 0 && plural(removed, 'lançamento estornado', 'lançamentos estornados'),
     reopened > 0 && plural(reopened, 'conta de volta a prevista', 'contas de volta a previstas'),
   ].filter(Boolean);
   return parts.length ? parts.join(' e ') : 'nada a mudar';

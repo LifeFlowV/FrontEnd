@@ -144,6 +144,13 @@ function fillTx(body: Body): Partial<Tx> {
   };
 }
 
+function reverseTx(db: Db, original: Tx, date: string): Tx {
+  original.reversed = true;
+  const reversal = makeTx({ ...original, id: newId(), type: original.type === 'INCOME' ? 'EXPENSE' : 'INCOME', description: `Estorno: ${original.description}`.slice(0, 120), competenceDate: date, settledDate: date, reversalOfId: original.id, reversed: false, sourceType: null });
+  db.transactions.push(reversal);
+  return reversal;
+}
+
 on('GET', '/transactions', ({ db, q }) => {
   const sort = q.get('sort') ?? 'competenceDate';
   const dir = q.get('dir') === 'asc' ? 1 : -1;
@@ -155,7 +162,8 @@ on('GET', '/transactions', ({ db, q }) => {
 });
 on('GET', '/transactions/summary', ({ db, q }) => {
   const list = filtered(db, q).filter((t) => t.status !== 'CANCELED');
-  const total = (type: string, status: string) => sum(list.filter((t) => t.type === type && t.status === status), (t) => t.amount);
+  const counted = list.filter((t) => !t.reversed && !t.reversalOfId);
+  const total = (type: string, status: string) => sum(counted.filter((t) => t.type === type && t.status === status), (t) => t.amount);
   const income = total('INCOME', 'SETTLED');
   const expense = total('EXPENSE', 'SETTLED');
   return { income, expense, result: money(income - expense), plannedIncome: total('INCOME', 'PLANNED'), plannedExpense: total('EXPENSE', 'PLANNED'), count: list.length };
@@ -167,11 +175,7 @@ on('POST', '/transactions/:id/cancel', ({ db, p }) => txView(Object.assign(find(
 on('POST', '/transactions/:id/reverse', ({ db, p, body }) => {
   const original = find(db.transactions, p[0]);
   if (original.reversed || original.status !== 'SETTLED') fail('Só é possível estornar um lançamento efetivado e ainda não estornado.');
-  original.reversed = true;
-  const date = body.date ?? today();
-  const reversal = makeTx({ ...original, id: newId(), type: original.type === 'INCOME' ? 'EXPENSE' : 'INCOME', description: `Estorno: ${original.description}`, competenceDate: date, settledDate: date, reversalOfId: original.id, reversed: false, sourceType: null });
-  db.transactions.push(reversal);
-  return txView(reversal);
+  return txView(reverseTx(db, original, body.date ?? today()));
 });
 on('DELETE', '/transactions/:id', ({ db, p }) => {
   const t = find(db.transactions, p[0]);
@@ -284,11 +288,18 @@ on('GET', '/imports', ({ db }) => (db.imports ?? []).slice(0, 5).map(({ items: _
 on('POST', '/imports/:id/undo', ({ db, p }) => {
   const batch = find(db.imports ?? [], p[0]);
   const plan = undoPlan(db, batch);
-  for (const t of plan.reopen) Object.assign(t, { status: 'PLANNED', settledDate: null, importRef: undefined });
+  // como no servidor: nada liquidado é apagado, cada lançamento é estornado na data em que foi liquidado
+  const reverse = (tx: Tx) => { tx.importRef = undefined; reverseTx(db, tx, tx.settledDate!); };
+  for (const t of plan.reopen) {
+    const open = makeTx({ ...t, id: newId(), status: 'PLANNED', settledDate: null, dueDate: t.dueDate ?? t.competenceDate, importRef: undefined });
+    db.transactions.push(open);
+    for (const item of db.costItems) if (item.transactionId === t.id) item.transactionId = open.id;
+    reverse(t);
+  }
   for (const { tx, recurringId } of plan.remove) {
     const r = db.recurring.find((x) => x.id === recurringId);
     if (r) r.settled = r.settled.filter((d) => d !== tx.competenceDate);
-    drop(db.transactions, tx.id);
+    reverse(tx);
   }
   drop(db.imports!, batch.id);
   return { removed: plan.remove.length, reopened: plan.reopen.length, kept: plan.changed.length };

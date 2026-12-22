@@ -28,7 +28,7 @@ describe('conferência do extrato', () => {
   });
 
   it('descreve o que desfazer faz', () => {
-    expect(undoText(2, 1)).toBe('2 lançamentos apagados e 1 conta de volta a prevista');
+    expect(undoText(2, 1)).toBe('2 lançamentos estornados e 1 conta de volta a prevista');
     expect(undoText(0, 0)).toBe('nada a mudar');
   });
 });
