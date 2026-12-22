@@ -180,7 +180,7 @@ function seed(): Db {
 
   return {
     signedIn: true,
-    userName: 'Visitante (demonstração)',
+    userName: 'Visitante Demo',
     userEmail: 'demonstracao@lifeflow.app',
     accounts: [checking, wallet],
     categories,
