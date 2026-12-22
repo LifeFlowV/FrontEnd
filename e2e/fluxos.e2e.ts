@@ -1,0 +1,133 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const PASSWORD = 'Senha-ficticia-1';
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+const email = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@exemplo.test`;
+
+/** Chamada direta à API, com o mesmo cookie de sessão da página. Serve para preparar o cenário. */
+async function api<T = { id: string }>(page: Page, method: string, path: string, data?: unknown): Promise<T> {
+  let token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value;
+  if (!token) {
+    await page.request.get('/api/auth/me');
+    token = (await page.context().cookies()).find((c) => c.name === 'XSRF-TOKEN')?.value;
+  }
+  const response = await page.request.fetch(`/api${path}`, { method, data, headers: { 'X-XSRF-TOKEN': token ?? '' } });
+  expect(response.ok(), `${method} ${path} -> ${response.status()} ${await response.text()}`).toBeTruthy();
+  return (response.status() === 204 ? undefined : await response.json()) as T;
+}
+
+/** Conta nova já autenticada, com uma conta bancária. */
+async function newPerson(page: Page) {
+  await api(page, 'POST', '/auth/register', { name: 'Pessoa Teste', email: email(), password: PASSWORD });
+  return api(page, 'POST', '/accounts', { name: 'Banco Teste', type: 'CHECKING', institution: null, openingBalance: 1000, openingDate: today() });
+}
+
+/** Qualquer erro de JavaScript na página derruba o teste. */
+test.beforeEach(({ page }) => {
+  page.on('pageerror', (error) => { throw error; });
+});
+
+test('cadastrar, sair e entrar de novo', async ({ page }) => {
+  const address = email();
+  await page.goto('/cadastro');
+  await page.getByLabel('Nome').fill('Pessoa Teste');
+  await page.getByLabel('E-mail').fill(address);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('Confirmar senha').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page).toHaveURL(/localhost:4173\/$/);
+
+  await api(page, 'POST', '/auth/logout');
+  await page.goto('/financas/transacoes');
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.getByLabel('E-mail').fill(address);
+  await page.getByLabel('Senha').fill('senha-errada-123');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { name: 'Transações', level: 1 })).toBeVisible();
+});
+
+test('lançar uma despesa', async ({ page }) => {
+  await newPerson(page);
+  await page.goto('/financas/transacoes');
+  await page.getByRole('button', { name: 'Nova transação' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Nova transação' });
+  await dialog.getByLabel('Descrição').fill('Mercado do teste');
+  await dialog.getByLabel('Valor (R$)').fill('45,90');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('row', { name: /Mercado do teste/ })).toContainText('45,90');
+});
+
+test('pagar a fatura do cartão', async ({ page }) => {
+  const account = await newPerson(page);
+  const card = await api(page, 'POST', '/credit-cards', { name: 'Cartão Teste', institution: null, brand: null, creditLimit: 2000, closingDay: 25, dueDay: 5, paymentAccountId: account.id, notes: null });
+  await api(page, 'POST', '/purchases', { cardId: card.id, description: 'Fone de ouvido', totalAmount: 120, installments: 1, purchaseDate: today(), categoryId: null, notes: null });
+  await page.goto('/financas/cartoes');
+  await page.getByRole('button', { name: 'Abrir' }).first().click();
+  await page.getByRole('dialog', { name: 'Fatura' }).getByRole('button', { name: 'Pagar fatura' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Pagar fatura' });
+  await dialog.locator('button.btn-primary').click();
+  await expect(dialog).toBeHidden();
+  const invoices = await api<{ status: string; remaining: number }[]>(page, 'GET', `/invoices?cardId=${card.id}`);
+  expect(invoices.map((i) => [i.status, i.remaining])).toEqual([['PAID', 0]]);
+});
+
+test('planejar o custo de um evento e excluir um item a pagar', async ({ page }) => {
+  await newPerson(page);
+  const event = await api(page, 'POST', '/events', { title: 'Viagem do teste', description: null, date: today(), startTime: null, endTime: null, allDay: true, location: null, categoryId: null, notes: null, tagIds: [] });
+  await page.goto(`/agenda/custos?evento=${event.id}`);
+  await page.getByLabel('O que você vai gastar').fill('Hospedagem');
+  await page.getByLabel('Valor estimado (R$)').fill('300,00');
+  await page.getByRole('button', { name: 'Adicionar item' }).click();
+  await expect(page.getByRole('button', { name: 'Registrar despesa de Hospedagem' })).toBeVisible();
+
+  await page.getByLabel('Valor (R$)').fill('100,00');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('button', { name: /Excluir lançamento de/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Registrar despesa de Hospedagem' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Registrar despesa: Hospedagem' });
+  await dialog.getByRole('radio', { name: 'Vou pagar' }).check();
+  await dialog.getByRole('button', { name: 'Registrar despesa' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Excluir Hospedagem' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Excluir custo?' });
+  await expect(confirm).toContainText('será cancelada');
+  await confirm.getByRole('button', { name: 'Excluir' }).click();
+  await expect(page.getByRole('button', { name: 'Excluir Hospedagem' })).toBeHidden();
+  const { content } = await api<{ content: { description: string; status: string }[] }>(page, 'GET', '/transactions?size=20');
+  expect(content.map((t) => t.status)).toEqual(['CANCELED']);
+});
+
+test('o "livre até o fim do mês" não desconta duas vezes a conta que já tem reserva', async ({ page }) => {
+  const account = await newPerson(page); // saldo de R$ 1.000,00
+  const event = await api(page, 'POST', '/events', { title: 'Show do teste', description: null, date: today(), startTime: null, endTime: null, allDay: true, location: null, categoryId: null, notes: null, tagIds: [] });
+  const plan = await api<{ items: { id: string }[] }>(page, 'POST', `/events/${event.id}/plan/items`, { description: 'Ingresso', categoryId: null, amount: 300, optionGroup: null });
+  await api(page, 'POST', `/events/${event.id}/plan/reserves`, { amount: 300, note: null });
+  await api(page, 'POST', `/events/${event.id}/plan/items/${plan.items[0].id}/expense`, { accountId: account.id, amount: 300, date: today(), paid: false });
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Livre até o fim do mês' })).toContainText(/Livre até o fim do mês\s*R\$\s700,00/);
+});
+
+test('importar um extrato e desfazer', async ({ page }) => {
+  await newPerson(page);
+  const date = today().split('-').reverse().join('/');
+  await page.goto('/financas/importar');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'extrato.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`Data;Descrição;Valor\n${date};Padaria ficticia;-12,50\n${date};Salario ficticio;2500,00\n`, 'utf-8'),
+  });
+  await page.getByRole('button', { name: /Importar 2 lançamentos/ }).click();
+  await expect(page.getByRole('button', { name: /Desfazer a importação/ })).toBeVisible();
+  const count = async () => (await api<{ content: unknown[] }>(page, 'GET', '/transactions?size=20')).content.length;
+  expect(await count()).toBe(2);
+
+  await page.getByRole('button', { name: /Desfazer a importação/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Desfazer importação' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect.poll(count).toBe(0);
+});

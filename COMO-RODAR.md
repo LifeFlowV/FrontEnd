@@ -38,3 +38,14 @@ A primeira vez demora alguns minutos. Quando aparecer `Started LifeFlowApplicati
 
 Instale o arquivo `LifeFlow.apk`. Ele roda em modo demonstração, com dados fictícios no próprio aparelho.
 Para gerar outro: veja `mobile/android/build.sh`.
+
+## Testes de navegador
+
+Com o backend no ar em http://localhost:8080 (banco descartável, porque os testes criam contas):
+
+```
+npx playwright install chromium   # só na primeira vez
+npm run e2e
+```
+
+No GitHub eles rodam no CI do BackEnd, que baixa este repositório na branch de mesmo nome (ou na main).
