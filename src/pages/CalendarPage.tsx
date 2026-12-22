@@ -241,7 +241,7 @@ export function CalendarPage() {
           </div>
         )}
       </Dialog>
-      <ConfirmDialog open={dlg?.kind === 'delete'} destructive confirmLabel="Excluir" title="Excluir item?" message={<>Excluir <strong>{dlg?.kind === 'delete' ? dlg.item.title : ''}</strong>?</>}
+      <ConfirmDialog open={dlg?.kind === 'delete'} destructive confirmLabel="Excluir" title="Excluir item?" message={<>Excluir <strong>{dlg?.kind === 'delete' ? dlg.item.title : ''}</strong>?{dlg?.kind === 'delete' && dlg.item.type === 'EVENT' && ' Custos planejados e dinheiro guardado para este evento, se houver, também são apagados. Despesas já lançadas continuam em Transações.'}</>}
         onCancel={() => setDlg(null)}
         onConfirm={() => { if (dlg?.kind !== 'delete') return; const it = dlg.item; void run(() => (it.type === 'TASK' ? m.removeTask.mutateAsync({ id: it.sourceId }) : m.removeEvent.mutateAsync({ id: it.sourceId })), 'Excluído.').then(() => setDlg(null)); }} />
       {scopeDialog}
