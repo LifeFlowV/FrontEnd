@@ -48,4 +48,14 @@ describe('servidor de demonstração', () => {
     const detail = await call(`/invoices/${due.id}/payments`, 'POST', { accountId: null, amount: due.remaining, paidDate: null });
     expect(detail.summary.status).toBe('PAID');
   });
+
+  it('importa um extrato sem duplicar ao reenviar', async () => {
+    const [account] = await call('/accounts?includeArchived=false');
+    const line = { ref: 'ofx:demo-1', date: new Date().toLocaleDateString('en-CA'), amount: -12.34, description: 'Linha do extrato' };
+    const body = { accountId: account.id, entries: [{ line, action: 'CREATE', categoryId: null, matchId: null, matchDate: null }] };
+    await expect(call('/imports', 'POST', body)).resolves.toEqual({ created: 1, settled: 0, skipped: 0 });
+    await expect(call('/imports', 'POST', body)).resolves.toEqual({ created: 0, settled: 0, skipped: 1 });
+    const preview = await call('/imports/preview', 'POST', { accountId: account.id, lines: [line] });
+    expect(preview.lines[0].status).toBe('IMPORTED');
+  });
 });

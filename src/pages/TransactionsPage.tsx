@@ -1,8 +1,8 @@
 import {
-  AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, CheckCircle2, Clock, Download, Pencil, Plus, Trash2, Undo2, Wallet,
+  AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, CheckCircle2, Clock, Download, FileUp, Pencil, Plus, Trash2, Undo2, Wallet,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { DateDialog } from '../components/DateDialog';
 import { Field, SelectField } from '../components/Field';
@@ -134,6 +134,7 @@ export function TransactionsPage() {
         <div className="toolbar">
           <button className="btn" onClick={() => void exportTransactions()} disabled={exporting} title="Exporta todas as transações que correspondem aos filtros atuais"><Download size={16} aria-hidden="true" /> {exporting ? 'Exportando…' : 'Exportar CSV'}</button>
           <button className="btn btn-primary" onClick={() => setDialog({ kind: 'form', type: 'EXPENSE' })}><Plus size={18} aria-hidden="true" /> Nova transação</button>
+          <Link className="btn" to="/financas/importar"><FileUp size={16} aria-hidden="true" /> Importar extrato</Link>
           <button className="btn" onClick={() => setDialog({ kind: 'transfer' })}><ArrowLeftRight size={16} aria-hidden="true" /> Transferir</button>
         </div>
       </header>

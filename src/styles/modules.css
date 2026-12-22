@@ -368,3 +368,35 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
 .reminder-text a { font-weight: 600; }
 .reminder-settings { margin-bottom: 16px; }
 .reminder-settings li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; max-width: 460px; }
+
+/* Importar extrato */
+.back-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: .9rem; text-decoration: none; margin-bottom: 6px; }
+.import-pick { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.import-pick .field { margin: 0; flex: 0 1 280px; }
+.file-btn { min-height: 42px; }
+.file-btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.import-file { align-self: center; overflow-wrap: anywhere; }
+.import-done { display: flex; gap: 12px; align-items: flex-start; }
+.import-done svg { color: var(--pos); flex: none; }
+.import-done p { margin: 2px 0; }
+.import-summary p { margin: 0 0 8px; }
+.import-table .c-desc { min-width: 220px; }
+.import-table .c-category { min-width: 170px; }
+.import-table .c-status { min-width: 220px; }
+.import-table tr.is-skipped .c-desc, .import-table tr.is-skipped .c-date, .import-table tr.is-skipped .c-amount { opacity: .6; }
+.cell-input { width: 100%; min-height: 36px; font: inherit; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.import-confirm { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; bottom: 12px; }
+.import-confirm p { margin: 0; }
+
+@media (max-width: 960px) { .import-confirm { bottom: calc(var(--tab-h) + var(--safe-b) + 8px); } }
+@media (max-width: 640px) {
+  .import-pick .field { flex-basis: 100%; }
+  .file-btn { width: 100%; }
+  .table-stack.import-table tr { grid-template-areas: 'date amount' 'desc desc' 'meta meta' 'status status'; gap: 6px 12px; }
+  .import-table .c-desc, .import-table .c-category, .import-table .c-status { min-width: 0; }
+  .table-stack.import-table .c-status { justify-self: stretch; }
+  .table-stack.import-table .c-amount { justify-self: end; }
+  .cell-input { font-size: 16px; }
+  .import-confirm { padding: 10px 12px; gap: 6px; }
+  .import-confirm .btn { width: 100%; }
+}
