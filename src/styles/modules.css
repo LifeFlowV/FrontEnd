@@ -380,6 +380,9 @@ li[data-done='true'] strong { color: var(--muted); font-weight: 560; }
 .import-done svg { color: var(--pos); flex: none; }
 .import-done p { margin: 2px 0; }
 .import-summary p { margin: 0 0 8px; }
+.import-history { list-style: none; margin: 0; padding: 0; }
+.import-history li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.import-history li:first-child { border-top: 0; }
 .import-table .c-desc { min-width: 220px; }
 .import-table .c-category { min-width: 170px; }
 .import-table .c-status { min-width: 250px; }

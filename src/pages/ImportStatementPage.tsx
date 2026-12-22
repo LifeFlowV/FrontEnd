@@ -1,8 +1,10 @@
 import { ArrowLeft, CheckCircle2, FileUp } from 'lucide-react';
 import { useState, type ChangeEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { SelectField } from '../components/Field';
 import { EmptyState, InlineLoading } from '../components/ScreenMessage';
+import { RecentImports } from '../features/statement/RecentImports';
 import { categoryOptions, useLookups } from '../hooks/useLookups';
 import { useInvalidateFinance } from '../hooks/useResources';
 import { statementService } from '../services/statementService';
@@ -15,6 +17,7 @@ import { choiceOptions, defaultChoice, invert, isBlocked, statusText, toEntries,
 export function ImportStatementPage() {
   const lookups = useLookups();
   const invalidate = useInvalidateFinance();
+  const queryClient = useQueryClient();
   const [accountId, setAccountId] = useState('');
   const [fileName, setFileName] = useState('');
   const [lines, setLines] = useState<StatementLine[]>([]);
@@ -78,7 +81,7 @@ export function ImportStatementPage() {
       const dates = entries.map((e) => e.line.date).sort();
       setResult({ ...done, from: dates[0], to: dates[dates.length - 1] });
       reset();
-      await invalidate();
+      await Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['imports'] })]);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -208,6 +211,8 @@ export function ImportStatementPage() {
           </div>
         </>
       )}
+
+      {!preview && !busy && <RecentImports onUndone={() => setResult(undefined)} />}
     </>
   );
 }

@@ -6,7 +6,7 @@ import { ApiError } from '../services/api';
 import { addDays, addMonths, daysBetween, monthOf, occurrences, parse, iso, today, type Rule } from './dates';
 import {
   defaultCategories, discard, invoiceDates, load, money, newId, save, splitCents,
-  type AgendaEvent, type Card, type CostItem, type Db, type Debt, type DebtInstallment, type Purchase, type Recurring, type Task, type Tx,
+  type AgendaEvent, type Card, type CostItem, type Db, type Debt, type DebtInstallment, type DemoImport, type Purchase, type Recurring, type Task, type Tx,
 } from './store';
 
 type Body = Record<string, any>;
@@ -225,26 +225,67 @@ on('POST', '/imports/preview', ({ db, body }) => {
 on('POST', '/imports', ({ db, body }) => {
   const account = find(db.accounts, body.accountId);
   const refs = importedRefs(db, account.id);
-  const done = { created: 0, settled: 0, skipped: 0 };
+  const done = { importId: null as string | null, created: 0, settled: 0, skipped: 0 };
+  const items: DemoImport['items'] = [];
   for (const { line, action, categoryId, matchId, matchDate } of body.entries) {
     if (refs.has(line.ref)) { done.skipped += 1; continue; }
     refs.add(line.ref);
     if (line.date > today() || line.date < account.openingDate) fail(`"${line.description}": data fora do período da conta.`, 'entries', 422);
     const common = { settledDate: line.date, status: 'SETTLED' as const, importRef: line.ref };
+    let tx: Tx;
+    let recurringId: string | null = null;
     if (action === 'CREATE') {
-      db.transactions.push(makeTx({ ...common, type: line.amount < 0 ? 'EXPENSE' : 'INCOME', description: line.description.slice(0, 120), amount: money(Math.abs(line.amount)), accountId: account.id, categoryId, competenceDate: line.date }));
+      tx = makeTx({ ...common, type: line.amount < 0 ? 'EXPENSE' : 'INCOME', description: line.description.slice(0, 120), amount: money(Math.abs(line.amount)), accountId: account.id, categoryId, competenceDate: line.date });
+      db.transactions.push(tx);
       done.created += 1;
     } else if (action === 'SETTLE_PLANNED') {
-      Object.assign(find(db.transactions, matchId), common);
+      tx = Object.assign(find(db.transactions, matchId), common);
       done.settled += 1;
     } else {
       const r = find(db.recurring, matchId);
       r.settled.push(matchDate);
-      db.transactions.push(makeTx({ ...common, type: r.type, description: r.description, amount: r.amount, accountId: r.accountId, categoryId: r.categoryId, paymentMethodId: r.paymentMethodId, competenceDate: matchDate, sourceType: 'RECURRING' }));
+      recurringId = r.id;
+      tx = makeTx({ ...common, type: r.type, description: r.description, amount: r.amount, accountId: r.accountId, categoryId: r.categoryId, paymentMethodId: r.paymentMethodId, competenceDate: matchDate, sourceType: 'RECURRING' });
+      db.transactions.push(tx);
       done.settled += 1;
     }
+    items.push({ txId: tx.id, settledPlanned: action === 'SETTLE_PLANNED', recurringId, snapshot: JSON.stringify(tx) });
+  }
+  if (items.length) {
+    done.importId = newId();
+    (db.imports ??= []).unshift({ id: done.importId, accountId: account.id, createdAt: new Date().toISOString(), created: done.created, settled: done.settled, items });
   }
   return done;
+});
+
+function undoPlan(db: Db, batch: DemoImport) {
+  const plan = { remove: [] as { tx: Tx; recurringId: string | null }[], reopen: [] as Tx[], changed: [] as Tx[] };
+  for (const item of batch.items) {
+    const tx = db.transactions.find((t) => t.id === item.txId);
+    if (!tx) continue;
+    if (JSON.stringify(tx) !== item.snapshot) plan.changed.push(tx);
+    else if (item.settledPlanned) plan.reopen.push(tx);
+    else plan.remove.push({ tx, recurringId: item.recurringId });
+  }
+  return plan;
+}
+
+on('GET', '/imports', ({ db }) => (db.imports ?? []).slice(0, 5).map(({ items: _, ...batch }) => {
+  const plan = undoPlan(db, { ...batch, items: _ });
+  return { ...batch, accountName: find(db.accounts, batch.accountId).name, toRemove: plan.remove.length, toReopen: plan.reopen.length, changed: plan.changed.map((t) => ({ description: t.description, amount: t.amount, date: t.competenceDate })) };
+}));
+
+on('POST', '/imports/:id/undo', ({ db, p }) => {
+  const batch = find(db.imports ?? [], p[0]);
+  const plan = undoPlan(db, batch);
+  for (const t of plan.reopen) Object.assign(t, { status: 'PLANNED', settledDate: null, importRef: undefined });
+  for (const { tx, recurringId } of plan.remove) {
+    const r = db.recurring.find((x) => x.id === recurringId);
+    if (r) r.settled = r.settled.filter((d) => d !== tx.competenceDate);
+    drop(db.transactions, tx.id);
+  }
+  drop(db.imports!, batch.id);
+  return { removed: plan.remove.length, reopened: plan.reopen.length, kept: plan.changed.length };
 });
 
 // ---------- orçamentos ----------
