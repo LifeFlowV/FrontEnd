@@ -4,6 +4,7 @@ import { daysLabel, groupCostItems } from './eventPlan';
 
 const item = (id: string, optionGroup: string | null): CostItem => ({
   id, optionGroup, description: id, categoryId: null, amount: 10, selected: true, transactionId: null, transactionStatus: null, transactionAmount: null,
+  cardPurchaseId: null, cardName: null, installments: null, cardTotal: null, cardPaid: null,
 });
 
 describe('groupCostItems', () => {

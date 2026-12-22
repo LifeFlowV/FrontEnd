@@ -9,44 +9,62 @@ import { EventForm } from '../features/agenda/AgendaForms';
 import { EventPlanDetail } from '../features/eventPlans/EventPlanDetail';
 import { useEventPlan, useEventPlansOverview } from '../hooks/useEventPlans';
 import { useAgendaMutations } from '../hooks/useResources';
-import { eventService } from '../services/agendaService';
+import { calendarService, eventService } from '../services/agendaService';
 import { eventStatusLabels, type EventInput } from '../types/agenda';
 import type { PlanSummary } from '../types/eventPlan';
-import { daysLabel } from '../utils/eventPlan';
-import { formatBRL, formatDate, todayISO } from '../utils/format';
+import { daysLabel, planLink } from '../utils/eventPlan';
+import { formatBRL, formatDate, todayISO, toISODate } from '../utils/format';
+
+const planKey = (eventId: string, occurrence: string | null) => `${eventId}|${occurrence ?? ''}`;
 
 export function EventPlansPage() {
   const [params, setParams] = useSearchParams();
   const eventId = params.get('evento');
-  return eventId ? <Detail eventId={eventId} /> : <Overview open={(id) => setParams({ evento: id })} />;
+  const occurrence = params.get('data');
+  return eventId
+    ? <Detail eventId={eventId} occurrence={occurrence} />
+    : <Overview open={(id, date) => setParams(date ? { evento: id, data: date } : { evento: id })} />;
 }
 
-function Detail({ eventId }: { eventId: string }) {
-  const plan = useEventPlan(eventId);
+function Detail({ eventId, occurrence }: { eventId: string; occurrence: string | null }) {
+  const plan = useEventPlan({ eventId, occurrence });
   return (
     <>
       <p><Link to="/agenda/custos"><ArrowLeft size={14} aria-hidden="true" /> Todos os eventos</Link></p>
       {plan.isLoading ? <InlineLoading label="Carregando o planejamento…" />
         : plan.isError || !plan.data ? <InlineError message="Não foi possível carregar o planejamento deste evento." onRetry={() => void plan.refetch()} />
-        : <EventPlanDetail key={plan.data.eventId} plan={plan.data} />}
+        : <EventPlanDetail key={`${plan.data.eventId}:${plan.data.occurrenceDate}`} plan={plan.data} />}
     </>
   );
 }
 
-function Overview({ open }: { open: (eventId: string) => void }) {
+/** Até onde listar as próximas datas de eventos que se repetem. */
+const AHEAD_DAYS = 90;
+
+function Overview({ open }: { open: (eventId: string, occurrence: string | null) => void }) {
   const overview = useEventPlansOverview();
   const today = todayISO();
   const events = useQuery({ queryKey: ['events', 'plannable', today], queryFn: () => eventService.list(today) });
+  const repeating = useQuery({
+    queryKey: ['calendar', 'plannable', today],
+    queryFn: () => calendarService.items(today, toISODate(new Date(Date.now() + AHEAD_DAYS * 86_400_000)), 'EVENT'),
+  });
   const agenda = useAgendaMutations();
   const [creating, setCreating] = useState(false);
   const data = overview.data;
-  const planned = new Set(data?.events.map((e) => e.eventId));
-  const available = (events.data ?? []).filter((e) => !e.recurrence && e.status === 'SCHEDULED' && !planned.has(e.id));
+  const planned = new Set(data?.events.map((e) => planKey(e.eventId, e.occurrenceDate)));
+  const available = [
+    ...(events.data ?? []).filter((e) => !e.recurrence && e.status === 'SCHEDULED')
+      .map((e) => ({ eventId: e.id, occurrence: null as string | null, date: e.date, title: e.title })),
+    ...(repeating.data ?? []).filter((i) => i.type === 'EVENT' && i.recurring && i.status === 'SCHEDULED')
+      .map((i) => ({ eventId: i.sourceId, occurrence: i.occurrenceDate, date: i.date, title: `${i.title} (repete)` })),
+  ].filter((e) => !planned.has(planKey(e.eventId, e.occurrence))).sort((a, b) => a.date.localeCompare(b.date));
 
   const create = async (input: EventInput) => {
     const saved = await agenda.createEvent.mutateAsync(input);
     setCreating(false);
-    open(saved.id);
+    // Em uma série, começa pela primeira data.
+    open(saved.id, saved.recurrence ? saved.date : null);
   };
 
   return (
@@ -58,8 +76,9 @@ function Overview({ open }: { open: (eventId: string) => void }) {
 
       {available.length > 0 && (
         <section className="card">
-          <SelectField label="Planejar um evento que já está na agenda" value="" onChange={(e) => e.target.value && open(e.target.value)}
-            options={[{ value: '', label: 'Selecione um evento' }, ...available.map((e) => ({ value: e.id, label: `${formatDate(e.date)} · ${e.title}` }))]} />
+          <SelectField label="Planejar um evento que já está na agenda" value=""
+            onChange={(e) => { const chosen = available.find((a) => planKey(a.eventId, a.occurrence) === e.target.value); if (chosen) open(chosen.eventId, chosen.occurrence); }}
+            options={[{ value: '', label: 'Selecione um evento' }, ...available.map((e) => ({ value: planKey(e.eventId, e.occurrence), label: `${formatDate(e.date)} · ${e.title}` }))]} />
         </section>
       )}
 
@@ -77,7 +96,7 @@ function Overview({ open }: { open: (eventId: string) => void }) {
               {data.available < 0 && <span className="small neg">Você guardou mais do que há nas contas.</span>}</div>
             <div className="card stat"><span className="muted small">Falta guardar</span><strong>{formatBRL(data.totalToReserve)}</strong></div>
           </section>
-          <ul className="budget-list">{data.events.map((e) => <PlanCard key={e.eventId} plan={e} />)}</ul>
+          <ul className="budget-list">{data.events.map((e) => <PlanCard key={planKey(e.eventId, e.occurrenceDate)} plan={e} />)}</ul>
         </>
       )}
 
@@ -93,8 +112,8 @@ function PlanCard({ plan }: { plan: PlanSummary }) {
   const open = plan.status === 'SCHEDULED';
   return (
     <li className="card budget-card">
-      <div className="budget-head"><div><h2><Link to={`/agenda/custos?evento=${plan.eventId}`}>{plan.title}</Link></h2>
-        <p className="muted small">{formatDate(plan.date)} · {open ? daysLabel(plan.daysUntil) : eventStatusLabels[plan.status].toLowerCase()}</p></div></div>
+      <div className="budget-head"><div><h2><Link to={planLink(plan.eventId, plan.occurrenceDate)}>{plan.title}</Link></h2>
+        <p className="muted small">{formatDate(plan.date)} · {plan.offSeries ? 'saiu da repetição' : open ? daysLabel(plan.daysUntil) : eventStatusLabels[plan.status].toLowerCase()}{plan.occurrenceDate && !plan.offSeries ? ' · repete' : ''}</p></div></div>
       {open && <div className="progress" role="img" aria-label={`${covered}% do custo coberto`}><div style={{ width: `${covered}%` }} /></div>}
       <div className="budget-totals">
         <span>Estimado <strong>{formatBRL(plan.estimated)}</strong></span>
