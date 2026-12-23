@@ -6,10 +6,11 @@ export const useGoals = () => useQuery({ queryKey: ['goals'], queryFn: () => goa
 
 export function useGoalMutations() {
   const queryClient = useQueryClient();
-  // O guardado nas metas muda o "disponível", que vem junto do resumo dos eventos.
+  // O guardado nas metas muda o "disponível", que vem junto do resumo dos eventos; a meta com prazo está no calendário.
   const onSuccess = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: ['goals'] }),
     queryClient.invalidateQueries({ queryKey: ['event-plans'] }),
+    queryClient.invalidateQueries({ queryKey: ['calendar'] }),
   ]);
   return {
     create: useMutation({ mutationFn: (input: GoalInput) => goalService.create(input), onSuccess }),

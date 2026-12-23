@@ -38,9 +38,9 @@ export interface EventInput {
   categoryId: string | null; notes: string | null; tagIds: string[]; recurrence?: RecurrenceInput | null;
 }
 
-export type CalendarItemType = 'TASK' | 'EVENT' | 'BILL' | 'RECURRING_BILL' | 'DEBT_INSTALLMENT' | 'INVOICE_DUE';
+export type CalendarItemType = 'TASK' | 'EVENT' | 'BILL' | 'RECURRING_BILL' | 'DEBT_INSTALLMENT' | 'INVOICE_DUE' | 'GOAL';
 export const itemTypeLabels: Record<CalendarItemType, string> = {
-  TASK: 'Tarefa', EVENT: 'Evento', BILL: 'Conta a pagar/receber', RECURRING_BILL: 'Obrigação recorrente', DEBT_INSTALLMENT: 'Parcela de dívida', INVOICE_DUE: 'Fatura de cartão',
+  TASK: 'Tarefa', EVENT: 'Evento', BILL: 'Conta a pagar/receber', RECURRING_BILL: 'Obrigação recorrente', DEBT_INSTALLMENT: 'Parcela de dívida', INVOICE_DUE: 'Fatura de cartão', GOAL: 'Meta de economia',
 };
 export interface CalendarItem {
   id: string; type: CalendarItemType; sourceId: string; title: string; date: string; startTime: string | null; endTime: string | null; allDay: boolean;
@@ -66,6 +66,7 @@ export function calendarStatusLabel({ type, status }: { type: CalendarItemType; 
     RECURRING_BILL: { PLANNED: 'Planejada', SETTLED: 'Liquidada' },
     DEBT_INSTALLMENT: installmentStatusLabels,
     INVOICE_DUE: invoiceStatusLabels,
+    GOAL: { PLANNED: 'Juntando', DONE: 'Alcançada' },
   };
   return labels[type]?.[status] ?? status;
 }
