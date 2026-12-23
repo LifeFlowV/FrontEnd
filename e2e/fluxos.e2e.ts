@@ -77,6 +77,9 @@ test('o calendário mostra a lista e o mês, no computador e no celular', async 
   await page.getByRole('button', { name: 'Semana', exact: true }).click();
   await expect.poll(height).toBeGreaterThan(500);
   await expect.poll(height).toBeLessThan(800); // a grade de horas continua com altura fixa
+  // vindo da Lista ou do Mês, a grade de horas ainda abre às 07:00, não à meia-noite
+  const scrolled = () => page.locator('.fc-timegrid-body').evaluate((e) => e.closest('.fc-scroller')!.scrollTop);
+  await expect.poll(scrolled).toBeGreaterThan(200);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload(); // no celular o calendário abre direto na lista
