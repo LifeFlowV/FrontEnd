@@ -224,3 +224,16 @@ test('criar uma meta, guardar e ver o desconto no início', async ({ page }) => 
   await page.getByRole('dialog', { name: 'Excluir meta?' }).getByRole('button', { name: 'Excluir' }).click();
   await expect(page.getByRole('button', { name: 'Criar primeira meta' })).toBeVisible();
 });
+
+test('enviar uma opinião', async ({ page }) => {
+  await newPerson(page);
+  await page.goto('/financas/transacoes');
+  await page.getByRole('button', { name: 'Enviar opinião' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Enviar opinião' });
+  await dialog.getByRole('button', { name: 'Enviar' }).click();
+  await expect(dialog.getByText('Escreva sua opinião.')).toBeVisible();
+  await dialog.getByLabel('O que você achou?').fill('Gostei, mas não achei o botão de pagar.');
+  await dialog.getByRole('button', { name: 'Enviar' }).click();
+  await expect(page.getByText('Opinião enviada. Obrigado!')).toBeVisible();
+  await expect(dialog).toBeHidden();
+});

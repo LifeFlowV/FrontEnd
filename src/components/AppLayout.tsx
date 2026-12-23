@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { MessageSquare, Plus } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { FeedbackDialog } from '../features/feedback/FeedbackDialog';
 import { QuickAdd } from '../features/quickAdd/QuickAdd';
 import { mainNav, modules, type NavEntry } from '../routes/modules';
 import { useAuth } from '../hooks/useAuth';
@@ -45,6 +46,7 @@ export function AppLayout() {
   };
   useEffect(() => { document.getElementById('conteudo')?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, [pathname]);
   const [adding, setAdding] = useState(false);
+  const [giving, setGiving] = useState(false);
   const subnav = useRef<HTMLElement>(null);
   useEffect(() => {
     const nav = subnav.current;
@@ -83,6 +85,7 @@ export function AppLayout() {
             <NavLink key={entry.key} to={entry.to} end={entry.end} className="side-link"><entry.icon size={18} aria-hidden="true" /> {entry.label}</NavLink>
           ))}
         </nav>
+        <button type="button" className="side-link feedback-link" onClick={() => setGiving(true)}><MessageSquare size={18} aria-hidden="true" /> Enviar opinião</button>
         <ProfileMenu />
       </aside>
 
@@ -90,6 +93,7 @@ export function AppLayout() {
         {/* Celular: marca, lembretes e perfil no topo; atalhos da seção logo abaixo */}
         <header className="topbar">
           <NavLink to="/" className="brand" aria-label="Cronograna, ir para o Início"><Logo size={28} /> <span>Cronograna</span></NavLink>
+          <button type="button" className="feedback-pill" aria-label="Enviar opinião" onClick={() => setGiving(true)}><MessageSquare size={16} aria-hidden="true" /> <span>Opinião</span></button>
           <ReminderBell />
           <ProfileMenu />
         </header>
@@ -111,6 +115,7 @@ export function AppLayout() {
       </nav>
 
       <QuickAdd open={adding} onClose={() => setAdding(false)} />
+      <FeedbackDialog open={giving} onClose={() => setGiving(false)} />
       <Dialog open={tutorialOpen} onClose={closeTutorial} title="Primeiros passos no Cronograna">
         <div className="tutorial-progress" aria-label={`Passo ${tutorialStep + 1} de ${tour.length}`}>
           <span style={{ width: `${((tutorialStep + 1) / tour.length) * 100}%` }} />

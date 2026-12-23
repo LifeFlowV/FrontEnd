@@ -124,8 +124,8 @@ button { font: inherit; color: inherit; }
 /* Formulários */
 .field { margin-bottom: 14px; min-width: 0; }
 .field label { display: block; font-weight: 600; margin-bottom: 4px; }
-.field input, .field select { width: 100%; min-height: 42px; font: inherit; padding: 9px 12px; border: 1px solid var(--input-line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
-.field input[aria-invalid='true'], .field select[aria-invalid='true'] { border-color: var(--neg); border-width: 2px; }
+.field input, .field select, .field textarea { width: 100%; min-height: 42px; font: inherit; padding: 9px 12px; border: 1px solid var(--input-line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.field input[aria-invalid='true'], .field select[aria-invalid='true'], .field textarea[aria-invalid='true'] { border-color: var(--neg); border-width: 2px; }
 .field-error { color: var(--neg); margin: 4px 0 0; font-size: .9rem; }
 .field-error::before { content: '⚠ '; }
 .field-hint { color: var(--muted); margin: 4px 0 0; font-size: .9rem; }
@@ -217,6 +217,13 @@ input[type='checkbox']:where(:not(:checked)) { appearance: none; -webkit-appeara
 .reminder-bell[aria-current='page'] { background: var(--nav-current); color: var(--nav-current-text); }
 .reminder-count { position: absolute; top: 2px; right: 0; min-width: 18px; padding: 0 4px; border-radius: 999px; background: #C2450C; color: #fff; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; }
 .reminder-bell + .profile { margin-left: -16px; }
+.field textarea { resize: vertical; }
+.feedback-link { width: 100%; border: 0; background: none; font: inherit; font-weight: 560; cursor: pointer; text-align: left; }
+.feedback-pill { display: flex; flex: none; align-items: center; gap: 6px; min-height: 34px; margin-left: auto; padding: 4px 12px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.feedback-pill:hover { background: var(--nav-hover); }
+.feedback-pill + .reminder-bell { margin-left: 0; }
+/* Telas muito estreitas: só o balão, para o menu do perfil não sair da tela. */
+@media (max-width: 359px) { .feedback-pill { padding: 4px 9px; } .feedback-pill span { display: none; } }
 
 /* Conteúdo */
 .content { max-width: 1180px; margin: 0 auto; padding: 32px 28px 72px; }
@@ -279,7 +286,7 @@ input[type='checkbox']:where(:not(:checked)) { appearance: none; -webkit-appeara
   h1 { font-size: 1.4rem; }
   .card { padding: 16px; }
   /* 16px evita que o iPhone dê zoom ao tocar num campo */
-  .field input, .field select { font-size: 16px; }
+  .field input, .field select, .field textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .chevron, .btn { transition: none; } }
 
