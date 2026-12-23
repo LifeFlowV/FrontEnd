@@ -36,8 +36,13 @@ A primeira vez demora alguns minutos. Quando aparecer `Started LifeFlowApplicati
 
 ## 3. No celular (Android)
 
-Instale o arquivo `Cronograna.apk`. Ele roda em modo demonstração, com dados fictícios no próprio aparelho.
-Para gerar outro: veja `mobile/android/build.sh`.
+Há dois tipos de APK:
+
+- **Demonstração** (`Cronograna.apk`): dados fictícios no próprio aparelho. Não entra em conta nenhuma.
+- **Conta real** (`Cronograna-conta-real.apk`): abre o site publicado, com a sua conta e os seus dados. Precisa de internet.
+  O Google Agenda é conectado pelo site, no navegador; depois de conectado, sincroniza também no app.
+
+Para gerar: veja `mobile/android/build.sh`.
 
 ## Testes de navegador
 
