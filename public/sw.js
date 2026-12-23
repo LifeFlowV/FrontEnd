@@ -1,8 +1,8 @@
 /*
- * Service worker do LifeFlow: permite instalar o app e abrir a casca dele sem rede.
+ * Service worker do Cronograna: permite instalar o app e abrir a casca dele sem rede.
  * Nunca guarda respostas de /api (dados pessoais e sessão ficam só no servidor).
  */
-const CACHE = 'lifeflow-shell-v1';
+const CACHE = 'lifeflow-shell-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add('/')).then(() => self.skipWaiting()));

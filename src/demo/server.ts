@@ -6,7 +6,7 @@ import { ApiError } from '../services/api';
 import { addDays, addMonths, daysBetween, monthOf, occurrences, parse, iso, today, type Rule } from './dates';
 import {
   defaultCategories, discard, invoiceDates, load, money, newId, save, splitCents,
-  type AgendaEvent, type Card, type CostItem, type Db, type Debt, type DebtInstallment, type Purchase, type Recurring, type Task, type Tx,
+  type AgendaEvent, type Card, type CostItem, type Db, type Debt, type DebtInstallment, type DemoImport, type Goal, type Purchase, type Recurring, type Task, type Tx,
 } from './store';
 
 type Body = Record<string, any>;
@@ -39,6 +39,17 @@ on('POST', '/auth/logout', ({ db }) => { db.signedIn = false; });
 on('POST', '/auth/password', () => fail('No modo demonstração não há senha para trocar.', 'currentPassword'));
 on('POST', '/auth/password/forgot', () => fail('O envio de e-mail não está disponível no modo demonstração.', undefined, 503));
 on('POST', '/auth/password/reset', () => fail('Este link não vale no modo demonstração.', undefined, 422));
+
+on('GET', '/user-data/export', ({ db }) => {
+  const { signedIn, userName, userEmail, ...data } = db;
+  return { format: 1, exportedAt: new Date().toISOString(), user: user(db), data };
+});
+on('POST', '/user-data/delete', () => fail('No modo demonstração não há conta para excluir.', 'password'));
+
+on('POST', '/feedback', () => fail('No modo demonstração a opinião não é enviada.', undefined, 503));
+
+// Google Agenda precisa do servidor de verdade: no modo demonstração a tela nem aparece.
+on('GET', '/google/status', () => ({ available: false, connected: false, email: null, lastSyncAt: null, needsReconnect: false, error: null }));
 
 on('GET', '/actuator/health', () => ({ status: 'UP' }));
 
@@ -138,6 +149,13 @@ function fillTx(body: Body): Partial<Tx> {
   };
 }
 
+function reverseTx(db: Db, original: Tx, date: string): Tx {
+  original.reversed = true;
+  const reversal = makeTx({ ...original, id: newId(), type: original.type === 'INCOME' ? 'EXPENSE' : 'INCOME', description: `Estorno: ${original.description}`.slice(0, 120), competenceDate: date, settledDate: date, reversalOfId: original.id, reversed: false, sourceType: null });
+  db.transactions.push(reversal);
+  return reversal;
+}
+
 on('GET', '/transactions', ({ db, q }) => {
   const sort = q.get('sort') ?? 'competenceDate';
   const dir = q.get('dir') === 'asc' ? 1 : -1;
@@ -149,7 +167,8 @@ on('GET', '/transactions', ({ db, q }) => {
 });
 on('GET', '/transactions/summary', ({ db, q }) => {
   const list = filtered(db, q).filter((t) => t.status !== 'CANCELED');
-  const total = (type: string, status: string) => sum(list.filter((t) => t.type === type && t.status === status), (t) => t.amount);
+  const counted = list.filter((t) => !t.reversed && !t.reversalOfId);
+  const total = (type: string, status: string) => sum(counted.filter((t) => t.type === type && t.status === status), (t) => t.amount);
   const income = total('INCOME', 'SETTLED');
   const expense = total('EXPENSE', 'SETTLED');
   return { income, expense, result: money(income - expense), plannedIncome: total('INCOME', 'PLANNED'), plannedExpense: total('EXPENSE', 'PLANNED'), count: list.length };
@@ -161,11 +180,7 @@ on('POST', '/transactions/:id/cancel', ({ db, p }) => txView(Object.assign(find(
 on('POST', '/transactions/:id/reverse', ({ db, p, body }) => {
   const original = find(db.transactions, p[0]);
   if (original.reversed || original.status !== 'SETTLED') fail('Só é possível estornar um lançamento efetivado e ainda não estornado.');
-  original.reversed = true;
-  const date = body.date ?? today();
-  const reversal = makeTx({ ...original, id: newId(), type: original.type === 'INCOME' ? 'EXPENSE' : 'INCOME', description: `Estorno: ${original.description}`, competenceDate: date, settledDate: date, reversalOfId: original.id, reversed: false, sourceType: null });
-  db.transactions.push(reversal);
-  return txView(reversal);
+  return txView(reverseTx(db, original, body.date ?? today()));
 });
 on('DELETE', '/transactions/:id', ({ db, p }) => {
   const t = find(db.transactions, p[0]);
@@ -179,6 +194,120 @@ on('POST', '/transfers', ({ db, body }) => {
   const date = body.date ?? today();
   const common = { description: body.description || 'Transferência', amount: money(body.amount), competenceDate: date, settledDate: date, status: 'SETTLED' as const, transferGroupId: newId(), notes: body.notes };
   db.transactions.push(makeTx({ ...common, type: 'TRANSFER_OUT', accountId: body.fromAccountId }), makeTx({ ...common, type: 'TRANSFER_IN', accountId: body.toAccountId }));
+});
+
+// ---------- importação de extrato (casamento simplificado: sem faturas e dívidas) ----------
+
+interface ImportLine { ref: string; date: string; amount: number; description: string }
+
+const importedRefs = (db: Db, accountId: string) => new Set(db.transactions.filter((t) => t.accountId === accountId && t.importRef).map((t) => t.importRef!));
+
+on('POST', '/imports/preview', ({ db, body }) => {
+  const account = find(db.accounts, body.accountId);
+  const refs = importedRefs(db, account.id);
+  const used = new Set<string>();
+  const near = (a: string | null, b: string, days: number) => !!a && Math.abs(daysBetween(a, b)) <= days;
+  const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
+  const lines = (body.lines as ImportLine[]).map((line) => {
+    const out = { ref: line.ref, status: 'NEW', matchId: null as string | null, matchDescription: null as string | null, matchDate: null as string | null, suggestedCategoryId: null as string | null };
+    if (refs.has(line.ref)) return { ...out, status: 'IMPORTED' };
+    if (line.date > today()) return { ...out, status: 'FUTURE' };
+    if (line.date < account.openingDate) return { ...out, status: 'BEFORE_OPENING' };
+    const type = line.amount < 0 ? 'EXPENSE' : 'INCOME';
+    out.suggestedCategoryId = db.transactions.find((t) => t.type === type && t.categoryId && plain(t.description) === plain(line.description))?.categoryId ?? null;
+    const same = db.transactions.filter((t) => !used.has(t.id) && t.accountId === account.id && !t.reversed && !t.reversalOfId && t.status !== 'CANCELED'
+      && money(signed(t)) === money(line.amount));
+    const registered = same.find((t) => t.status === 'SETTLED' && (t.importRef ? t.settledDate === line.date : near(t.settledDate, line.date, 3) || near(t.competenceDate, line.date, 3)));
+    const planned = same.find((t) => t.status === 'PLANNED' && near(t.dueDate ?? t.competenceDate, line.date, 10));
+    const match = registered ?? planned;
+    if (match) {
+      used.add(match.id);
+      return { ...out, status: registered ? 'REGISTERED' : 'PLANNED', matchId: match.id, matchDescription: match.description, matchDate: registered ? match.settledDate : match.dueDate };
+    }
+    for (const r of db.recurring) {
+      if (!r.active || r.accountId !== account.id || r.type !== type || money(r.amount) !== money(Math.abs(line.amount))) continue;
+      const date = recurringDates(r, addDays(line.date, -10), addDays(line.date, 10)).find((d) => !used.has(`${r.id}@${d}`));
+      if (date) {
+        used.add(`${r.id}@${date}`);
+        return { ...out, status: 'RECURRING', matchId: r.id, matchDescription: r.description, matchDate: date };
+      }
+    }
+    return out;
+  });
+  return { openingDate: account.openingDate, lines };
+});
+
+on('POST', '/imports', ({ db, body }) => {
+  const account = find(db.accounts, body.accountId);
+  const refs = importedRefs(db, account.id);
+  const done = { importId: null as string | null, created: 0, settled: 0, skipped: 0 };
+  const items: DemoImport['items'] = [];
+  for (const { line, action, categoryId, matchId, matchDate } of body.entries) {
+    if (refs.has(line.ref)) { done.skipped += 1; continue; }
+    refs.add(line.ref);
+    if (line.date > today() || line.date < account.openingDate) fail(`"${line.description}": data fora do período da conta.`, 'entries', 422);
+    const common = { settledDate: line.date, status: 'SETTLED' as const, importRef: line.ref };
+    let tx: Tx;
+    let recurringId: string | null = null;
+    if (action === 'CREATE') {
+      tx = makeTx({ ...common, type: line.amount < 0 ? 'EXPENSE' : 'INCOME', description: line.description.slice(0, 120), amount: money(Math.abs(line.amount)), accountId: account.id, categoryId, competenceDate: line.date });
+      db.transactions.push(tx);
+      done.created += 1;
+    } else if (action === 'SETTLE_PLANNED') {
+      tx = Object.assign(find(db.transactions, matchId), common);
+      done.settled += 1;
+    } else {
+      const r = find(db.recurring, matchId);
+      r.settled.push(matchDate);
+      recurringId = r.id;
+      tx = makeTx({ ...common, type: r.type, description: r.description, amount: r.amount, accountId: r.accountId, categoryId: r.categoryId, paymentMethodId: r.paymentMethodId, competenceDate: matchDate, sourceType: 'RECURRING' });
+      db.transactions.push(tx);
+      done.settled += 1;
+    }
+    items.push({ txId: tx.id, settledPlanned: action === 'SETTLE_PLANNED', recurringId, snapshot: JSON.stringify(tx) });
+  }
+  if (items.length) {
+    done.importId = newId();
+    (db.imports ??= []).unshift({ id: done.importId, accountId: account.id, createdAt: new Date().toISOString(), created: done.created, settled: done.settled, items });
+  }
+  return done;
+});
+
+function undoPlan(db: Db, batch: DemoImport) {
+  const plan = { remove: [] as { tx: Tx; recurringId: string | null }[], reopen: [] as Tx[], changed: [] as Tx[] };
+  for (const item of batch.items) {
+    const tx = db.transactions.find((t) => t.id === item.txId);
+    if (!tx) continue;
+    if (JSON.stringify(tx) !== item.snapshot) plan.changed.push(tx);
+    else if (item.settledPlanned) plan.reopen.push(tx);
+    else plan.remove.push({ tx, recurringId: item.recurringId });
+  }
+  return plan;
+}
+
+on('GET', '/imports', ({ db }) => (db.imports ?? []).slice(0, 5).map(({ items: _, ...batch }) => {
+  const plan = undoPlan(db, { ...batch, items: _ });
+  return { ...batch, accountName: find(db.accounts, batch.accountId).name, toRemove: plan.remove.length, toReopen: plan.reopen.length, changed: plan.changed.map((t) => ({ description: t.description, amount: t.amount, date: t.competenceDate })) };
+}));
+
+on('POST', '/imports/:id/undo', ({ db, p }) => {
+  const batch = find(db.imports ?? [], p[0]);
+  const plan = undoPlan(db, batch);
+  // como no servidor: nada liquidado é apagado, cada lançamento é estornado na data em que foi liquidado
+  const reverse = (tx: Tx) => { tx.importRef = undefined; reverseTx(db, tx, tx.settledDate!); };
+  for (const t of plan.reopen) {
+    const open = makeTx({ ...t, id: newId(), status: 'PLANNED', settledDate: null, dueDate: t.dueDate ?? t.competenceDate, importRef: undefined });
+    db.transactions.push(open);
+    for (const item of db.costItems) if (item.transactionId === t.id) item.transactionId = open.id;
+    reverse(t);
+  }
+  for (const { tx, recurringId } of plan.remove) {
+    const r = db.recurring.find((x) => x.id === recurringId);
+    if (r) r.settled = r.settled.filter((d) => d !== tx.competenceDate);
+    reverse(tx);
+  }
+  drop(db.imports!, batch.id);
+  return { removed: plan.remove.length, reopened: plan.reopen.length, kept: plan.changed.length };
 });
 
 // ---------- orçamentos ----------
@@ -200,6 +329,56 @@ on('PUT', '/budgets', ({ db, body }) => {
   return budgetView(db, budget);
 });
 on('DELETE', '/budgets/:id', ({ db, p }) => drop(db.budgets, p[0]));
+
+// ---------- metas de economia ----------
+
+function goalView(db: Db, goal: Goal) {
+  const entries = (db.goalEntries ?? []).filter((e) => e.goalId === goal.id).sort((a, b) => a.date.localeCompare(b.date));
+  const saved = sum(entries, (e) => e.amount);
+  const remaining = money(Math.max(0, goal.targetAmount - saved));
+  const [y, m] = today().split('-').map(Number);
+  const [ty, tm] = (goal.targetDate ?? today()).split('-').map(Number);
+  const months = (ty - y) * 12 + (tm - m) + 1;
+  const perMonth = goal.targetDate && remaining > 0 && goal.targetDate >= today() ? Math.ceil(Math.round(remaining * 100) / months) / 100 : null;
+  return { ...goal, saved, remaining, perMonth, entries: entries.map(({ goalId: _, ...e }) => e) };
+}
+
+function goalFields(body: Body, current?: Goal) {
+  if (body.targetDate && body.targetDate !== current?.targetDate && body.targetDate < today()) fail('O prazo não pode ser uma data que já passou.', 'targetDate', 422);
+  return { name: String(body.name).trim(), targetAmount: money(body.targetAmount), targetDate: body.targetDate || null };
+}
+
+on('GET', '/goals', ({ db }) => {
+  const goals = (db.goals ?? []).map((g) => goalView(db, g));
+  return { totalTarget: sum(goals, (g) => g.targetAmount), totalSaved: sum(goals, (g) => g.saved), goals };
+});
+on('POST', '/goals', ({ db, body }) => {
+  const goal = { id: newId(), ...goalFields(body) };
+  (db.goals ??= []).push(goal);
+  return goalView(db, goal);
+});
+on('PUT', '/goals/:id', ({ db, p, body }) => {
+  const goal = find(db.goals ?? [], p[0]);
+  return goalView(db, Object.assign(goal, goalFields(body, goal)));
+});
+on('DELETE', '/goals/:id', ({ db, p }) => {
+  drop(db.goals ?? [], p[0]);
+  db.goalEntries = (db.goalEntries ?? []).filter((e) => e.goalId !== p[0]);
+});
+on('POST', '/goals/:id/entries', ({ db, p, body }) => {
+  const goal = find(db.goals ?? [], p[0]);
+  const amount = money(body.amount);
+  if (money(goalView(db, goal).saved + amount) < 0) fail('Não é possível retirar mais do que está guardado.', 'amount', 422);
+  (db.goalEntries ??= []).push({ id: newId(), goalId: goal.id, amount, date: body.date ?? today(), note: body.note ?? null });
+  return goalView(db, goal);
+});
+on('DELETE', '/goals/:id/entries/:entry', ({ db, p }) => {
+  const goal = find(db.goals ?? [], p[0]);
+  const entry = find(db.goalEntries ?? [], p[1]);
+  if (money(goalView(db, goal).saved - entry.amount) < 0) fail('Excluir este lançamento deixaria o total guardado negativo.', undefined, 422);
+  drop(db.goalEntries ?? [], p[1]);
+  return goalView(db, goal);
+});
 
 // ---------- cartões e faturas ----------
 
@@ -292,7 +471,7 @@ function installmentView(i: DebtInstallment) {
   const totalDue = money(i.principal + i.interest + i.adjustment);
   const remaining = money(Math.max(0, totalDue - i.paid));
   const status = remaining === 0 ? 'PAID' : i.dueDate < today() ? 'OVERDUE' : i.paid > 0 ? 'PARTIAL' : 'OPEN';
-  return { ...i, totalDue, remaining, status, suggestedPenalty: status === 'OVERDUE' ? money(remaining * 0.02) : 0 };
+  return { ...i, totalDue, remaining, status, suggestedPenalty: status === 'OVERDUE' && i.adjustment <= 0 ? money(remaining * 0.02) : 0 };
 }
 
 function debtView(d: Debt) {
@@ -540,6 +719,11 @@ function calendarItems(db: Db, from: string, to: string): Item[] {
       add({ type: 'INVOICE_DUE', sourceId: inv.id, title: `Fatura ${card.name}`, date: inv.dueDate, status: inv.status, done: inv.status === 'PAID', amount: inv.status === 'PAID' ? inv.total : inv.remaining, direction: 'OUT', overdue: inv.status === 'OVERDUE' });
     }
   }
+  for (const g of db.goals ?? []) {
+    if (!g.targetDate || !inRange(g.targetDate)) continue;
+    const done = sum((db.goalEntries ?? []).filter((e) => e.goalId === g.id), (e) => e.amount) >= g.targetAmount;
+    add({ type: 'GOAL', sourceId: g.id, title: `Meta: ${g.name}`, date: g.targetDate, status: done ? 'DONE' : 'PLANNED', done, amount: g.targetAmount, overdue: !done && g.targetDate < now });
+  }
   return out.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? '') || a.title.localeCompare(b.title));
 }
 
@@ -635,7 +819,7 @@ on('GET', '/dashboard', ({ db, q }) => {
     tasksOverdue: calendarItems(db, addDays(now, -90), addDays(now, -1)).filter((i) => i.type === 'TASK' && i.overdue).length,
     upcomingEvents: week.filter((i) => i.type === 'EVENT' && !i.done && i.status !== 'CANCELED').slice(0, 8)
       .map((i) => ({ title: i.title, date: i.date, startTime: i.startTime, endTime: i.endTime, allDay: i.allDay, conflict: i.conflict })),
-    upcomingCommitments: week.filter((i) => i.type !== 'EVENT' && i.type !== 'TASK' && !i.done).slice(0, 8)
+    upcomingCommitments: week.filter((i) => i.type !== 'EVENT' && i.type !== 'TASK' && i.type !== 'GOAL' && !i.done).slice(0, 8)
       .map((i) => ({ type: i.type, title: i.title, date: i.date, amount: i.amount, direction: i.direction, overdue: i.overdue })),
     incomeVsExpense: monthly(db, lastMonths(month, 6)), expenseByCategory: byCategory(db, entries), balanceEvolution: balanceHistory(db, 6),
     debtEvolution: debtHistory(db, 6), byPaymentMethod: named(entries, (e) => db.methods.find((m) => m.id === e.methodId)?.name ?? null),
@@ -704,34 +888,70 @@ on('GET', '/reports/productivity', ({ db, q }) => {
 
 const linkedTx = (db: Db, item: CostItem) => db.transactions.find((t) => t.id === item.transactionId && t.status !== 'CANCELED' && !t.reversed) ?? null;
 
-function planView(db: Db, eventId: string) {
+function linkedPurchase(db: Db, item: CostItem) {
+  const purchase = db.purchases.find((x) => x.id === item.cardPurchaseId);
+  return purchase ? { view: purchaseView(db, purchase), cardName: find(db.cards, purchase.cardId).name } : null;
+}
+
+/** A data planejada; nulo em evento sem repetição. */
+function planDate(db: Db, eventId: string, q: Query): string | null {
+  if (!find(db.events, eventId).recurrence) return null;
+  return q.get('occurrence') ?? fail('Este evento se repete: escolha a data que quer planejar.', 'occurrence');
+}
+
+const inPlan = (eventId: string, date: string | null) => (x: { eventId: string; occurrenceDate?: string | null }) =>
+  x.eventId === eventId && (x.occurrenceDate ?? null) === date;
+
+/** A data anterior mais próxima que tem custos; se não houver, a próxima depois dela. */
+function copySource(db: Db, eventId: string, date: string | null): string | null {
+  if (!date) return null;
+  const dates = [...new Set(db.costItems.filter((i) => i.eventId === eventId && i.occurrenceDate && i.occurrenceDate !== date).map((i) => i.occurrenceDate!))].sort();
+  return dates.filter((d) => d < date).pop() ?? dates[0] ?? null;
+}
+
+function planView(db: Db, eventId: string, date: string | null) {
   const event = find(db.events, eventId);
-  const items = db.costItems.filter((i) => i.eventId === eventId);
-  const reserves = db.reserves.filter((r) => r.eventId === eventId).sort((a, b) => a.date.localeCompare(b.date));
-  const isPaid = (i: CostItem) => linkedTx(db, i)?.status === 'SETTLED';
-  const counted = items.filter((i) => i.selected || isPaid(i));
-  const estimated = sum(counted, (i) => (isPaid(i) ? linkedTx(db, i)!.amount : i.amount));
-  const paid = sum(counted.filter(isPaid), (i) => linkedTx(db, i)!.amount);
+  const items = db.costItems.filter(inPlan(eventId, date));
+  const reserves = db.reserves.filter(inPlan(eventId, date)).sort((a, b) => a.date.localeCompare(b.date));
+  const offSeries = !!event.recurrence && !!date && !occurrences(event.recurrence, date, date).length;
+  // No modo demonstração o status vale para a série inteira.
+  const status = offSeries ? 'CANCELED' : event.status;
+  const money_ = items.map((item) => {
+    const purchase = linkedPurchase(db, item);
+    const tx = linkedTx(db, item);
+    const paid = purchase ? purchase.view.paidTotal : tx?.status === 'SETTLED' ? tx.amount : 0;
+    const due = purchase ? money(purchase.view.totalAmount - paid) : tx ? (tx.status === 'SETTLED' ? 0 : tx.amount) : item.amount;
+    return { item, purchase, tx, paid, due };
+  });
+  const counted = money_.filter((x) => x.item.selected);
+  const estimated = sum(counted, (x) => x.item.amount);
+  const outstanding = sum(counted, (x) => x.due);
+  const paid = sum(money_, (x) => x.paid);
   const reserved = sum(reserves, (r) => r.amount);
-  const outstanding = money(estimated - paid);
-  const open = event.status === 'SCHEDULED';
-  const held = open ? money(Math.max(0, Math.min(reserved - paid, outstanding))) : 0;
+  const open = status === 'SCHEDULED';
+  const held = open ? money(Math.max(0, reserved - paid)) : 0;
   const toReserve = open ? money(Math.max(0, outstanding - held)) : 0;
-  const daysUntil = daysBetween(today(), event.date);
+  const when = date ?? event.date;
+  const daysUntil = daysBetween(today(), when);
   return {
-    eventId, title: event.title, date: event.date, status: event.status, daysUntil, estimated, paid, reserved, held, toReserve,
+    eventId, occurrenceDate: date, offSeries, copyFrom: items.length || offSeries ? null : copySource(db, eventId, date),
+    title: event.title, date: when, status, daysUntil, estimated, paid, reserved, held, toReserve,
     perWeek: toReserve > 0 && daysUntil > 0 ? money(toReserve / Math.max(1, Math.ceil(daysUntil / 7))) : null, outstanding,
-    items: items.map(({ eventId: _, ...i }) => {
-      const t = linkedTx(db, i as CostItem);
-      return { ...i, transactionId: t?.id ?? null, transactionStatus: t?.status ?? null, transactionAmount: t?.amount ?? null };
+    items: money_.map(({ item, purchase, tx }) => {
+      const { eventId: _, occurrenceDate: __, ...rest } = item;
+      return {
+        ...rest, transactionId: tx?.id ?? null, transactionStatus: tx?.status ?? null, transactionAmount: tx?.amount ?? null,
+        cardPurchaseId: purchase?.view.id ?? null, cardName: purchase?.cardName ?? null, installments: purchase?.view.installmentsCount ?? null,
+        cardTotal: purchase?.view.totalAmount ?? null, cardPaid: purchase?.view.paidTotal ?? null,
+      };
     }),
-    reserves: reserves.map(({ eventId: _, ...r }) => r),
+    reserves: reserves.map(({ eventId: _, occurrenceDate: __, ...r }) => r),
   };
 }
 
 /** Cada grupo de alternativas fica com exatamente uma escolhida; item sem grupo sempre conta. */
-function ensureChoice(db: Db, eventId: string) {
-  const items = db.costItems.filter((i) => i.eventId === eventId);
+function ensureChoice(db: Db, eventId: string, date: string | null) {
+  const items = db.costItems.filter(inPlan(eventId, date));
   items.filter((i) => !i.optionGroup).forEach((i) => { i.selected = true; });
   new Set(items.map((i) => i.optionGroup).filter(Boolean)).forEach((group) => {
     const list = items.filter((i) => i.optionGroup === group);
@@ -742,57 +962,127 @@ function ensureChoice(db: Db, eventId: string) {
 
 const costFields = (body: Body) => ({ description: body.description, categoryId: body.categoryId, amount: money(body.amount), optionGroup: body.optionGroup?.trim() || null });
 
+/** Item escolhido e ainda sem despesa nem compra. */
+function payable(db: Db, itemId: string) {
+  const item = find(db.costItems, itemId);
+  if (!item.selected) fail('Escolha esta alternativa antes de registrar a despesa.');
+  if (linkedTx(db, item) || linkedPurchase(db, item)) fail('Este item já tem uma despesa registrada.');
+  return item;
+}
+
 on('GET', '/event-plans', ({ db }) => {
-  const ids = new Set([...db.costItems, ...db.reserves].map((x) => x.eventId));
-  const events = [...ids].map((id) => planView(db, id)).sort((a, b) => Number(a.status !== 'SCHEDULED') - Number(b.status !== 'SCHEDULED') || a.date.localeCompare(b.date));
+  const keys = new Map([...db.costItems, ...db.reserves].map((x) => [`${x.eventId}|${x.occurrenceDate ?? ''}`, x]));
+  const events = [...keys.values()].map((x) => planView(db, x.eventId, x.occurrenceDate ?? null))
+    .sort((a, b) => Number(a.status !== 'SCHEDULED') - Number(b.status !== 'SCHEDULED') || a.date.localeCompare(b.date));
   const totalHeld = sum(events, (e) => e.held);
-  return { consolidatedBalance: balance(db), totalHeld, available: money(balance(db) - totalHeld), totalToReserve: sum(events, (e) => e.toReserve), events };
+  // Parte do guardado que já aparece em "a pagar" ou "atrasadas" no início (mesma regra do servidor).
+  const from = addDays(today(), -180), to = endOfMonth(today().slice(0, 7));
+  const billed = (date: string) => date >= from && date <= to;
+  const totalHeldInBills = sum(events, (e) => Math.min(e.held, sum(db.costItems.filter(inPlan(e.eventId, e.occurrenceDate)), (item) => {
+    const purchase = linkedPurchase(db, item);
+    if (purchase) return sum(purchase.view.installments.filter((i) => !i.paidDate && billed(i.dueDate)), (i) => i.amount);
+    const tx = linkedTx(db, item);
+    return tx?.status === 'PLANNED' && billed(tx.dueDate ?? tx.competenceDate) ? tx.amount : 0;
+  })));
+  const goalsSaved = sum(db.goalEntries ?? [], (e) => e.amount);
+  return { consolidatedBalance: balance(db), totalHeld, totalHeldInBills, goalsSaved, available: money(balance(db) - totalHeld - goalsSaved), totalToReserve: sum(events, (e) => e.toReserve), events };
 });
-on('GET', '/events/:id/plan', ({ db, p }) => planView(db, p[0]));
-on('POST', '/events/:id/plan/items', ({ db, p, body }) => {
-  if (find(db.events, p[0]).recurrence) fail('Por enquanto o planejamento de custos vale apenas para eventos sem repetição.');
+on('GET', '/events/:id/plan', ({ db, p, q }) => planView(db, p[0], planDate(db, p[0], q)));
+on('POST', '/events/:id/plan/items', ({ db, p, q, body }) => {
+  const date = planDate(db, p[0], q);
   const fields = costFields(body);
-  const selected = !fields.optionGroup || !db.costItems.some((i) => i.eventId === p[0] && i.optionGroup === fields.optionGroup);
-  db.costItems.push({ id: newId(), eventId: p[0], transactionId: null, selected, ...fields });
-  return planView(db, p[0]);
+  const selected = !fields.optionGroup || !db.costItems.some((i) => inPlan(p[0], date)(i) && i.optionGroup === fields.optionGroup);
+  db.costItems.push({ id: newId(), eventId: p[0], occurrenceDate: date, transactionId: null, selected, ...fields });
+  return planView(db, p[0], date);
 });
-on('PUT', '/events/:id/plan/items/:item', ({ db, p, body }) => { Object.assign(find(db.costItems, p[1]), costFields(body)); ensureChoice(db, p[0]); return planView(db, p[0]); });
-on('DELETE', '/events/:id/plan/items/:item', ({ db, p }) => {
-  if (linkedTx(db, find(db.costItems, p[1]))?.status === 'SETTLED') fail('Este item já foi pago. Estorne a despesa em Transações antes de excluí-lo.');
-  drop(db.costItems, p[1]);
-  ensureChoice(db, p[0]);
-  return planView(db, p[0]);
+on('PUT', '/events/:id/plan/items/:item', ({ db, p, q, body }) => {
+  const date = planDate(db, p[0], q);
+  Object.assign(find(db.costItems, p[1]), costFields(body));
+  ensureChoice(db, p[0], date);
+  return planView(db, p[0], date);
 });
-on('POST', '/events/:id/plan/items/:item/select', ({ db, p }) => {
-  const chosen = find(db.costItems, p[1]);
-  db.costItems.filter((i) => i.eventId === p[0] && i.optionGroup === chosen.optionGroup && chosen.optionGroup).forEach((i) => { i.selected = i === chosen; });
-  return planView(db, p[0]);
-});
-on('POST', '/events/:id/plan/items/:item/expense', ({ db, p, body }) => {
+on('DELETE', '/events/:id/plan/items/:item', ({ db, p, q }) => {
+  const date = planDate(db, p[0], q);
   const item = find(db.costItems, p[1]);
-  if (linkedTx(db, item)) fail('Este item já tem uma despesa registrada.');
+  if (linkedTx(db, item)?.status === 'SETTLED') fail('Este item já foi pago. Estorne a despesa em Transações antes de excluí-lo.');
+  if (linkedPurchase(db, item)?.view.paidTotal) fail('Este item já teve parcela paga no cartão. Desfaça o vínculo com a compra antes de excluí-lo.');
+  const planned = linkedTx(db, item);
+  if (planned?.status === 'PLANNED') planned.status = 'CANCELED';
+  drop(db.costItems, p[1]);
+  ensureChoice(db, p[0], date);
+  return planView(db, p[0], date);
+});
+on('POST', '/events/:id/plan/items/:item/select', ({ db, p, q }) => {
+  const date = planDate(db, p[0], q);
+  const chosen = find(db.costItems, p[1]);
+  db.costItems.filter((i) => inPlan(p[0], date)(i) && i.optionGroup === chosen.optionGroup && chosen.optionGroup).forEach((i) => { i.selected = i === chosen; });
+  return planView(db, p[0], date);
+});
+on('POST', '/events/:id/plan/items/:item/expense', ({ db, p, q, body }) => {
+  const planned = planDate(db, p[0], q);
+  const item = payable(db, p[1]);
   const date = body.date ?? today();
   const t = makeTx({ type: 'EXPENSE', description: `${item.description} · ${find(db.events, p[0]).title}`.slice(0, 120), amount: money(body.amount ?? item.amount), accountId: body.accountId, categoryId: item.categoryId, competenceDate: date, dueDate: body.paid ? null : date, settledDate: body.paid ? date : null, status: body.paid ? 'SETTLED' : 'PLANNED' });
   db.transactions.push(t);
   item.transactionId = t.id;
-  return planView(db, p[0]);
+  return planView(db, p[0], planned);
 });
-on('POST', '/events/:id/plan/reserves', ({ db, p, body }) => {
-  const current = sum(db.reserves.filter((r) => r.eventId === p[0]), (r) => r.amount);
+on('POST', '/events/:id/plan/items/:item/card-purchase', ({ db, p, q, body }) => {
+  const planned = planDate(db, p[0], q);
+  const item = payable(db, p[1]);
+  if (body.purchaseId) {
+    find(db.purchases, body.purchaseId);
+    if (db.costItems.some((i) => i.cardPurchaseId === body.purchaseId)) fail('Esta compra já está vinculada a um item de evento.', 'purchaseId');
+    item.cardPurchaseId = body.purchaseId;
+  } else {
+    const card = find(db.cards, body.cardId);
+    const purchaseDate = body.date ?? today();
+    const total = money(body.amount ?? item.amount);
+    const purchase: Purchase = {
+      id: newId(), cardId: card.id, description: `${item.description} · ${find(db.events, p[0]).title}`.slice(0, 120), totalAmount: total, purchaseDate, categoryId: item.categoryId, notes: null,
+      installments: splitCents(total, body.installments ?? 1).map((amount, i) => ({ id: newId(), number: i + 1, amount, ...invoiceDates(card, purchaseDate, i) })),
+    };
+    db.purchases.push(purchase);
+    item.cardPurchaseId = purchase.id;
+  }
+  item.transactionId = null;
+  return planView(db, p[0], planned);
+});
+on('DELETE', '/events/:id/plan/items/:item/card-purchase', ({ db, p, q }) => {
+  const date = planDate(db, p[0], q);
+  find(db.costItems, p[1]).cardPurchaseId = null;
+  return planView(db, p[0], date);
+});
+on('POST', '/events/:id/plan/copy', ({ db, p, q }) => {
+  const date = planDate(db, p[0], q);
+  if (db.costItems.some(inPlan(p[0], date))) fail('Esta data já tem custos listados.');
+  const source = copySource(db, p[0], date) ?? fail('Ainda não há outra data com custos para copiar.');
+  db.costItems.filter(inPlan(p[0], source)).forEach((i) => {
+    db.costItems.push({ ...i, id: newId(), occurrenceDate: date, transactionId: null, cardPurchaseId: null });
+  });
+  return planView(db, p[0], date);
+});
+on('POST', '/events/:id/plan/reserves', ({ db, p, q, body }) => {
+  const date = planDate(db, p[0], q);
+  const current = sum(db.reserves.filter(inPlan(p[0], date)), (r) => r.amount);
   const amount = money(body.amount);
   if (!amount) fail('Informe um valor diferente de zero.', 'amount');
   if (current + amount < 0) fail('Não é possível liberar mais do que está guardado.', 'amount');
-  db.reserves.push({ id: newId(), eventId: p[0], amount, date: body.date ?? today(), note: body.note?.trim() || null });
-  return planView(db, p[0]);
+  db.reserves.push({ id: newId(), eventId: p[0], occurrenceDate: date, amount, date: body.date ?? today(), note: body.note?.trim() || null });
+  return planView(db, p[0], date);
 });
-on('DELETE', '/events/:id/plan/reserves/:reserve', ({ db, p }) => { drop(db.reserves, p[1]); return planView(db, p[0]); });
+on('DELETE', '/events/:id/plan/reserves/:reserve', ({ db, p, q }) => {
+  const date = planDate(db, p[0], q);
+  drop(db.reserves, p[1]);
+  return planView(db, p[0], date);
+});
 
 // ---------- lembretes ----------
 
 function reminders(db: Db, ahead = 0) {
   const now = today();
   const s = db.reminderSettings;
-  const lead = (type: string) => (type === 'EVENT' ? (s.eventsEnabled ? s.eventDays : null) : type === 'TASK' ? (s.tasksEnabled ? s.taskDays : null) : s.billsEnabled ? s.billDays : null);
+  const lead = (type: string) => (type === 'GOAL' ? null : type === 'EVENT' ? (s.eventsEnabled ? s.eventDays : null) : type === 'TASK' ? (s.tasksEnabled ? s.taskDays : null) : s.billsEnabled ? s.billDays : null);
   let dismissed = 0;
   const items = calendarItems(db, addDays(now, -180), addDays(now, 35)).flatMap((i) => {
     const days = lead(i.type);

@@ -13,6 +13,7 @@ interface NativeBridge {
 
 interface PendingReminder { key: string; title: string; date: string; startTime: string | null; remindOn: string }
 
+export const isNativeApp = () => 'LifeFlowNative' in window;
 const bridge = () => (window as unknown as { LifeFlowNative?: NativeBridge }).LifeFlowNative;
 
 /** Pede um aviso de teste para daqui a um minuto. `false` quando falta permitir as notificações. */

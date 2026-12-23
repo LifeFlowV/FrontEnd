@@ -17,7 +17,8 @@ type FormData = z.infer<typeof schema>;
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
+  const state = useLocation().state as { from?: string; passwordReset?: boolean } | null;
+  const from = state?.from ?? '/';
   const [formError, setFormError] = useState<string>();
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) });
 
@@ -34,12 +35,15 @@ export function LoginPage() {
   return (
     <AuthLayout title="Entrar" subtitle="Acesse sua conta para continuar.">
       <form onSubmit={onSubmit} noValidate>
+        {state?.passwordReset && !formError && <p className="form-success" role="status">Senha redefinida. Entre com a nova senha.</p>}
         {formError && <p className="form-error" role="alert">{formError}</p>}
         <Field label="E-mail" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <Field label="Senha" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
+        <p className="auth-forgot"><Link to="/esqueci-senha">Esqueci minha senha</Link></p>
         <button className="btn btn-primary btn-block" disabled={isSubmitting}>{isSubmitting ? 'Entrando…' : 'Entrar'}</button>
       </form>
       <p className="auth-switch">Ainda não tem conta? <Link to="/cadastro">Criar conta</Link></p>
+      <p className="auth-legal"><Link to="/termos">Termos de Uso</Link> · <Link to="/privacidade">Política de Privacidade</Link></p>
     </AuthLayout>
   );
 }

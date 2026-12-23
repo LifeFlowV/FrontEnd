@@ -1,27 +1,14 @@
-import type { ReactNode } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatBRL } from '../../utils/format';
+import { monthLabel } from './ChartCard';
 
-export const COLORS = { income: '#14704A', expense: '#B4410B', accent: '#4B3FD4', amber: '#8F5B00', blue: '#0F6E8C', rose: '#B4234A', slate: '#475569' };
-const PIE = ['#4B3FD4', '#B4410B', '#0F6E8C', '#8F5B00', '#B4234A', '#14704A', '#8A3FB0', '#475569', '#3B5FC0', '#A33C7C'];
+export { ChartCard, monthLabel } from './ChartCard';
+
+/** Variáveis CSS (global.css), para os gráficos acompanharem o tema claro/escuro. */
+export const COLORS = { income: 'var(--chart-income)', expense: 'var(--chart-expense)', accent: 'var(--c1)', amber: 'var(--c4)', blue: 'var(--c3)', rose: 'var(--c5)', slate: 'var(--c8)' };
+const PIE = Array.from({ length: 10 }, (_, i) => `var(--c${i + 1})`);
 const money = (v: unknown) => formatBRL(Number(v ?? 0));
 const compact = (v: number) => new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
-export const monthLabel = (ym: string) => { const [y, m] = ym.split('-'); return `${m}/${y.slice(2)}`; };
-
-/** Cartão de gráfico com tabela equivalente (somente leitores de tela), pois o gráfico em si é visual. */
-export function ChartCard({ title, children, columns, rows, empty }: { title: string; children: ReactNode; columns: string[]; rows: (string | number)[][]; empty?: boolean }) {
-  return (
-    <section className="card chart-card" aria-label={title}>
-      <h2>{title}</h2>
-      {empty ? <p className="muted">Sem dados no período.</p> : <div role="img" aria-label={`Gráfico: ${title}. Os dados estão na tabela a seguir.`}>{children}</div>}
-      <table className="sr-only"><caption>{title}</caption>
-        <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
-      </table>
-    </section>
-  );
-}
-
 export function IncomeExpenseChart({ data }: { data: { month: string; income: number; expense: number }[] }) {
   return (
     <ResponsiveContainer width="100%" height={260}>
@@ -41,7 +28,7 @@ export function LineSeries({ data, name, color = COLORS.accent }: { data: { mont
       <LineChart data={data.map((d) => ({ ...d, label: monthLabel(d.month) }))}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="label" /><YAxis tickFormatter={compact} width={48} />
         <Tooltip formatter={money} />
-        <Line type="monotone" dataKey="value" name={name} stroke={color} strokeWidth={2.5} dot={{ r: 3 }} />
+        <Line type="monotoneX" dataKey="value" name={name} stroke={color} strokeWidth={2} dot={{ r: 3, fill: 'var(--surface)' }} />
       </LineChart>
     </ResponsiveContainer>
   );

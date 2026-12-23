@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarClock, Copy, Flag, ListChecks, MapPin, Pencil, P
 import { useMemo, useState } from 'react';
 import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { Field, SelectField } from '../components/Field';
+import { FilterPanel } from '../components/FilterPanel';
 import { EmptyState, InlineError, InlineLoading } from '../components/ScreenMessage';
 import { EventForm, TaskForm } from '../features/agenda/AgendaForms';
 import { useDebounced } from '../hooks/useDebounced';
@@ -48,7 +49,9 @@ function TasksPanel() {
   const tasks = query.data ?? [];
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => { try { await fn(); if (ok) toast.success(ok); } catch (e) { toast.error(errorMessage(e)); } };
-  const toggle = (t: Task) => run(() => m.taskStatus.mutateAsync({ id: t.id, status: t.status === 'DONE' ? 'PENDING' : 'DONE', occurrence: t.recurrence ? t.nextOccurrence : null }));
+  // Em tarefa repetida a caixa continua desmarcada e passa para a data seguinte; o aviso diz qual foi concluída.
+  const toggle = (t: Task) => run(() => m.taskStatus.mutateAsync({ id: t.id, status: t.status === 'DONE' ? 'PENDING' : 'DONE', occurrence: t.recurrence ? t.nextOccurrence : null }),
+    t.recurrence && t.nextOccurrence && t.status !== 'DONE' ? `Concluída a de ${formatDate(t.nextOccurrence)}.` : undefined);
 
   const save = async (input: TaskInput) => {
     if (dlg?.kind === 'edit') { await m.updateTask.mutateAsync({ id: dlg.task.id, input, scope: dlg.task.recurrence ? 'ALL' : undefined }); toast.success('Tarefa atualizada.'); }
@@ -90,12 +93,12 @@ function TasksPanel() {
   return (
     <>
       <div className="toolbar"><button className="btn btn-primary" onClick={() => setDlg({ kind: 'new' })}><Plus size={18} aria-hidden="true" /> Nova tarefa</button></div>
-      <section className="card filters" aria-label="Filtros de tarefas">
+      <FilterPanel label="Filtros de tarefas" activeCount={[status, priority, categoryId, search].filter(Boolean).length}>
         <SelectField label="Status" value={status} onChange={(e) => setStatus(e.target.value)} options={[{ value: '', label: 'Todos' }, ...(Object.keys(taskStatusLabels) as TaskStatus[]).map((s) => ({ value: s, label: taskStatusLabels[s] }))]} />
         <SelectField label="Prioridade" value={priority} onChange={(e) => setPriority(e.target.value)} options={[{ value: '', label: 'Todas' }, ...(Object.keys(priorityLabels) as TaskPriority[]).map((p) => ({ value: p, label: priorityLabels[p] }))]} />
         <SelectField label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} options={[{ value: '', label: 'Todas' }, ...categoryOptions(lookups.categoryTree)]} />
         <Field label="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Título da tarefa" />
-      </section>
+      </FilterPanel>
       {query.isLoading ? <InlineLoading label="Carregando tarefas…" /> : query.isError ? <InlineError message="Não foi possível carregar as tarefas." onRetry={() => void query.refetch()} /> : tasks.length === 0 ? (
         <div className="card"><EmptyState icon={<ListChecks size={22} />} title="Nenhuma tarefa"><p className="muted">Crie tarefas com data, prioridade e subtarefas.</p>
           <button className="btn btn-primary" onClick={() => setDlg({ kind: 'new' })}><Plus size={18} aria-hidden="true" /> Nova tarefa</button></EmptyState></div>
@@ -170,7 +173,7 @@ function EventsPanel() {
         {(dlg?.kind === 'new' || dlg?.kind === 'edit') && <EventForm initial={dlg.kind === 'edit' ? dlg.event : undefined} onSubmit={save} onCancel={() => setDlg(null)} />}
       </Dialog>
       <ConfirmDialog open={dlg?.kind === 'delete'} destructive confirmLabel="Excluir" title="Excluir evento?" busy={m.removeEvent.isPending}
-        message={dlg?.kind === 'delete' ? (dlg.event.recurrence ? <>A série <strong>{dlg.event.title}</strong> deixa de existir daqui para frente; as ocorrências passadas permanecem.</> : <>O evento <strong>{dlg.event.title}</strong> será excluído.</>) : ''}
+        message={dlg?.kind === 'delete' ? (dlg.event.recurrence ? <>A série <strong>{dlg.event.title}</strong> deixa de existir daqui para frente; as ocorrências passadas permanecem. Custos planejados para as próximas datas, se houver, também são apagados.</> : <>O evento <strong>{dlg.event.title}</strong> será excluído, junto com os custos planejados e o dinheiro guardado para ele, se houver. Despesas já lançadas continuam em Transações.</>) : ''}
         onCancel={() => setDlg(null)} onConfirm={() => dlg?.kind === 'delete' && void run(() => m.removeEvent.mutateAsync({ id: dlg.event.id, scope: dlg.event.recurrence ? 'ALL' : undefined }), 'Evento excluído.').then(() => setDlg(null))} />
     </>
   );
@@ -186,7 +189,7 @@ function HistoryPanel() {
     <ul className="card list">
       {rows.map((h, i) => (
         <li key={`${h.taskId}-${i}`} className="list-row">
-          <span className="list-main">{h.title}{h.occurrenceDate ? <span className="muted small"> (ocorrência de {formatDate(h.occurrenceDate)})</span> : null}</span>
+          <span className="list-main">{h.title}{h.occurrenceDate ? <span className="muted small"> (prevista para {formatDate(h.occurrenceDate)})</span> : null}</span>
           <span className="muted small">Concluída em {new Date(h.completedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
         </li>
       ))}

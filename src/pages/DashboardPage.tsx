@@ -1,119 +1,179 @@
-import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, CheckCircle2, CircleAlert, CreditCard, ListChecks, Wallet } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
+import { AlertTriangle, ChevronRight, CircleAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { MonthSwitcher } from '../components/MonthSwitcher';
 import { InlineError, InlineLoading } from '../components/ScreenMessage';
-import { ChartCard, IncomeExpenseChart, LineSeries, PieByName, HorizontalBars, monthLabel } from '../features/charts/Charts';
+import { ChartCard, monthLabel } from '../features/charts/ChartCard';
+import { GettingStarted } from '../features/dashboard/GettingStarted';
+import { Upcoming } from '../features/dashboard/Upcoming';
+import { freeThisMonth, heldOutsideBills, openOutTotal } from '../features/dashboard/summary';
 import { useAuth } from '../hooks/useAuth';
-import { useBudgets, useDashboard } from '../hooks/useResources';
-import { api } from '../services/api';
-import { currentMonth, formatBRL, formatDate, formatLongDate, monthRange } from '../utils/format';
+import { useEventPlansOverview } from '../hooks/useEventPlans';
+import { useAccounts, useBudgets, useCalendarItems, useDashboard } from '../hooks/useResources';
+import { daysLabel, planLink } from '../utils/eventPlan';
+import { currentMonth, formatBRL, formatDate, formatLongDate, monthRange, plural, toISODate } from '../utils/format';
+
+// Os gráficos ficam no fim da tela e a biblioteca deles é grande: carregam depois dos números.
+const IncomeExpenseChart = lazy(() => import('../features/charts/Charts').then((m) => ({ default: m.IncomeExpenseChart })));
+const HorizontalBars = lazy(() => import('../features/charts/Charts').then((m) => ({ default: m.HorizontalBars })));
+const LineSeries = lazy(() => import('../features/charts/Charts').then((m) => ({ default: m.LineSeries })));
+const Chart = ({ children }: { children: ReactNode }) => <Suspense fallback={<div style={{ height: 240 }} />}>{children}</Suspense>;
 
 function Stat({ label, value, tone, to, hint }: { label: string; value: string; tone?: 'pos' | 'neg'; to?: string; hint?: string }) {
   const body = (<><span className="muted small">{label}</span><strong className={tone}>{value}</strong>{hint && <span className="small muted">{hint}</span>}</>);
   return to ? <Link to={to} className="card stat stat-link">{body}</Link> : <div className="card stat">{body}</div>;
 }
 
+/** Contas vencidas antes deste mês (as do mês já entram em "a pagar no mês"). */
+function useEarlierOverdue() {
+  const range = useMemo(() => {
+    const today = new Date();
+    const from = new Date(today); from.setDate(from.getDate() - 180);
+    const to = new Date(today.getFullYear(), today.getMonth(), 0);
+    return { from: toISODate(from), to: toISODate(to) };
+  }, []);
+  return useCalendarItems(range.from, range.to, 'BILL,RECURRING_BILL,DEBT_INSTALLMENT,INVOICE_DUE', '', '');
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const [month, setMonth] = useState(currentMonth());
+  const isCurrent = month === currentMonth();
   const dash = useDashboard(month);
   const budgets = useBudgets(month);
-  const health = useQuery({ queryKey: ['health'], queryFn: () => api<{ status: string }>('/actuator/health') });
+  const plans = useEventPlansOverview();
+  const accounts = useAccounts(false);
+  const earlier = useEarlierOverdue();
   const d = dash.data;
   const range = useMemo(() => { const [y, m] = month.split('-').map(Number); return monthRange(new Date(y, m - 1, 1)); }, [month]);
   const txLink = (extra = '') => `/financas/transacoes?from=${range.from}&to=${range.to}${extra}`;
 
+  const hasAccount = (accounts.data?.length ?? 0) > 0;
+  const hasMovement = !!d && (d.billsToPay > 0 || d.incomeVsExpense.some((p) => p.income !== 0 || p.expense !== 0));
+  const hasPlan = (plans.data?.events.length ?? 0) > 0;
+  const starting = !!d && accounts.isSuccess && budgets.isSuccess && (!hasAccount || (!hasMovement && !hasPlan));
+
+  const noAccountYet = accounts.isSuccess && !hasAccount;
+  const heldInBills = plans.data?.totalHeldInBills ?? 0;
+  const held = heldOutsideBills(plans.data?.totalHeld ?? 0, heldInBills);
+  const earlierOverdue = openOutTotal(earlier.data ?? []);
+  const goalsSaved = plans.data?.goalsSaved ?? 0;
+  const heroReady = !!d && plans.isSuccess && earlier.isSuccess;
+  const free = heroReady ? freeThisMonth({ balance: d.consolidatedBalance, held, goals: goalsSaved, billsToPay: d.billsToPay, earlierOverdue }) : 0;
+  const nextPlans = (plans.data?.events ?? []).filter((e) => e.status === 'SCHEDULED' && e.daysUntil >= 0).sort((a, b) => a.daysUntil - b.daysUntil).slice(0, 3);
+
   return (
     <>
       <header className="page-header page-header-row">
-        <div><h1>Olá, {user?.name.split(' ')[0]}</h1><p className="muted">{formatLongDate(new Date())}</p></div>
-        <div className="field" style={{ marginBottom: 0 }}>
-          <label htmlFor="mes">Mês de referência</label>
-          <input id="mes" type="month" value={month} max="2100-12" onChange={(e) => e.target.value && setMonth(e.target.value)} />
-        </div>
+        <div><h1>Olá, {user?.name.split(' ')[0]}</h1><p className="muted first-upper">{formatLongDate(new Date())}</p></div>
+        <MonthSwitcher month={month} onChange={setMonth} />
       </header>
 
-      {health.isError || (health.data && health.data.status !== 'UP') ? (
-        <p className="form-error" role="alert"><CircleAlert size={16} aria-hidden="true" /> API indisponível no momento.</p>
-      ) : health.data ? <p className="status-row small muted"><CheckCircle2 size={14} aria-hidden="true" className="pos" /> API conectada</p> : null}
-
-      {dash.isLoading ? <InlineLoading label="Calculando indicadores…" /> : dash.isError || !d ? <InlineError message="Não foi possível carregar o dashboard." onRetry={() => void dash.refetch()} /> : (
+      {dash.isLoading ? <InlineLoading label="Calculando seus números…" /> : dash.isError || !d ? <InlineError message="Não foi possível carregar o início. Tente novamente." onRetry={() => void dash.refetch()} /> : (
         <>
-          <h2 className="section-title">Finanças</h2>
-          <section className="summary-grid" aria-label="Indicadores financeiros">
-            <Stat label="Saldo consolidado" value={formatBRL(d.consolidatedBalance)} tone={d.consolidatedBalance < 0 ? 'neg' : undefined} to="/financas/contas" hint="Contas ativas, hoje" />
-            <Stat label="Receitas do mês" value={formatBRL(d.monthIncome)} tone="pos" to={txLink('&type=INCOME&status=SETTLED')} />
-            <Stat label="Despesas do mês" value={formatBRL(d.monthExpense)} tone="neg" to={txLink('&type=EXPENSE&status=SETTLED')} hint="Inclui parcelas de cartão do mês" />
-            <Stat label="Resultado do mês" value={formatBRL(d.monthResult)} tone={d.monthResult < 0 ? 'neg' : 'pos'} />
-            <Stat label="Contas a pagar no mês" value={formatBRL(d.billsToPay)} to="/agenda/calendario" hint={`${d.billsToPayCount} item(ns) em aberto`} />
-            <Stat label="Contas vencidas" value={formatBRL(d.overdueAmount)} tone={d.overdueCount > 0 ? 'neg' : undefined} to="/agenda/calendario" hint={`${d.overdueCount} item(ns) em atraso`} />
-            <Stat label="Faturas de cartão abertas" value={formatBRL(d.openInvoices)} to="/financas/cartoes" />
-            <Stat label="Dívidas: saldo restante" value={formatBRL(d.debtsRemaining)} to="/financas/dividas" />
-            <Stat label="Previsto para pagar este mês" value={formatBRL(d.forecastThisMonth)} />
+          {starting && <GettingStarted steps={[
+            { done: hasAccount, title: 'Cadastre uma conta', text: 'Banco, poupança ou dinheiro na carteira.', to: '/financas/contas', action: 'Criar conta' },
+            { done: hasMovement, title: 'Registre uma receita ou despesa', text: 'O botão Novo faz isso de qualquer tela.', to: '/financas/transacoes', action: 'Registrar' },
+            { done: hasPlan, title: 'Planeje o custo de um evento', text: 'Saiba quanto guardar antes da data.', to: '/agenda/custos', action: 'Planejar' },
+            { done: (budgets.data?.length ?? 0) > 0, title: 'Defina um limite de gasto', text: 'Receba um aviso antes de passar do ponto.', to: '/financas/orcamentos', action: 'Definir' },
+          ]} />}
+
+          {isCurrent && hasAccount && (
+            <section className="hero" aria-labelledby="free-title">
+              <div className="hero-main">
+                <h2 id="free-title">Livre até o fim do mês</h2>
+                <p className={`hero-value${free < 0 ? ' negative' : ''}`}>{heroReady ? formatBRL(free) : '…'}</p>
+                <p className="hero-note">{heroReady && free < 0 ? 'O que há nas contas não cobre o que já tem destino.' : 'Sem contar o que ainda vai entrar.'}{heroReady && heldInBills > 0 && ` Dos valores guardados, ${formatBRL(heldInBills)} são de contas que já estão em "a pagar".`}</p>
+              </div>
+              <dl className="hero-math">
+                <div><dt><Link to="/financas/contas">Saldo nas contas</Link></dt><dd>{formatBRL(d.consolidatedBalance)}</dd></div>
+                <div><dt><Link to="/agenda/custos">Guardado para eventos</Link></dt><dd>− {formatBRL(held)}</dd></div>
+                {goalsSaved > 0 && <div><dt><Link to="/financas/metas">Guardado em metas</Link></dt><dd>− {formatBRL(goalsSaved)}</dd></div>}
+                <div><dt><Link to="/agenda/calendario">A pagar neste mês</Link></dt><dd>− {formatBRL(d.billsToPay)}</dd></div>
+                {earlierOverdue > 0 && <div><dt><Link to="/agenda/calendario">Atrasadas de meses anteriores</Link></dt><dd>− {formatBRL(earlierOverdue)}</dd></div>}
+              </dl>
+            </section>
+          )}
+
+          {isCurrent && (d.overdueCount > 0 || d.tasksOverdue > 0) && (
+            <ul className="alerts" aria-label="Precisa de atenção">
+              {d.overdueCount > 0 && <li><Link to="/agenda/calendario" className="alert alert-neg"><CircleAlert size={18} aria-hidden="true" />
+                <span><strong>{plural(d.overdueCount, 'conta vencida', 'contas vencidas')}</strong> · {formatBRL(d.overdueAmount)}</span><ChevronRight size={16} aria-hidden="true" /></Link></li>}
+              {d.tasksOverdue > 0 && <li><Link to="/agenda/tarefas" className="alert alert-warn"><AlertTriangle size={18} aria-hidden="true" />
+                <span><strong>{plural(d.tasksOverdue, 'tarefa atrasada', 'tarefas atrasadas')}</strong></span><ChevronRight size={16} aria-hidden="true" /></Link></li>}
+            </ul>
+          )}
+
+          {!noAccountYet && <section className="summary-grid summary-month" aria-label="Resumo do mês">
+            <Stat label="Entrou no mês" value={formatBRL(d.monthIncome)} tone={d.monthIncome > 0 ? 'pos' : undefined} to={txLink('&type=INCOME&status=SETTLED')} />
+            <Stat label="Saiu no mês" value={formatBRL(d.monthExpense)} tone={d.monthExpense > 0 ? 'neg' : undefined} to={txLink('&type=EXPENSE&status=SETTLED')} hint="Com as parcelas do cartão" />
+            <Stat label="Resultado" value={formatBRL(d.monthResult)} tone={d.monthResult < 0 ? 'neg' : d.monthResult > 0 ? 'pos' : undefined} hint="Entrou menos saiu" />
+          </section>}
+
+          <div className="dash-columns">
+            {isCurrent && <Upcoming />}
+            <div className="dash-side">
+              <section className="card" aria-labelledby="budget-summary-title">
+                <div className="card-head"><h2 id="budget-summary-title">Orçamentos</h2><Link to="/financas/orcamentos">Gerenciar</Link></div>
+                {budgets.isLoading ? <p className="muted">Carregando limites…</p> : budgets.isError ? (
+                  <p className="form-error" role="alert">Não foi possível carregar os orçamentos.</p>
+                ) : !budgets.data?.length ? (
+                  <p className="muted">Nenhum limite definido neste mês.</p>
+                ) : <ul className="meter-list">
+                  {[...budgets.data].sort((a, b) => b.percentageUsed - a.percentageUsed).slice(0, 4).map((budget) => {
+                    const percent = Math.max(0, budget.percentageUsed);
+                    const tone = budget.status === 'EXCEEDED' ? 'neg' : budget.status === 'WARNING' ? 'budget-warning' : '';
+                    return <li key={budget.id}>
+                      <div className="meter-head"><span>{budget.categoryName}</span>
+                        <span className={`num-inline ${tone}`}>{budget.remainingAmount >= 0 ? `Restam ${formatBRL(budget.remainingAmount)}` : `Passou ${formatBRL(-budget.remainingAmount)}`}</span></div>
+                      <div className="progress" role="img" aria-label={`${Math.round(percent)}% de ${budget.categoryName} usado`}><div className={tone} style={{ width: `${Math.min(percent, 100)}%` }} /></div>
+                      <span className="small muted">{formatBRL(budget.spentAmount)} de {formatBRL(budget.limitAmount)}</span>
+                    </li>;
+                  })}
+                </ul>}
+              </section>
+
+              <section className="card" aria-labelledby="plans-title">
+                <div className="card-head"><h2 id="plans-title">Eventos planejados</h2><Link to="/agenda/custos">Ver todos</Link></div>
+                {nextPlans.length === 0 ? <p className="muted">Vai ter viagem, festa ou show? <Link to="/agenda/custos">Planeje o custo</Link>.</p> : (
+                  <ul className="meter-list">{nextPlans.map((e) => {
+                    const covered = e.estimated > 0 ? Math.min(100, Math.round(((e.estimated - e.toReserve) / e.estimated) * 100)) : 0;
+                    return <li key={`${e.eventId}|${e.occurrenceDate}`}>
+                      <div className="meter-head"><Link to={planLink(e.eventId, e.occurrenceDate)}>{e.title}</Link>
+                        <span className={`num-inline ${e.toReserve > 0 ? 'warn' : 'pos'}`}>{e.toReserve > 0 ? `Faltam ${formatBRL(e.toReserve)}` : 'Coberto'}</span></div>
+                      <div className="progress" role="img" aria-label={`${covered}% do custo coberto`}><div style={{ width: `${covered}%` }} /></div>
+                      <span className="small muted">{formatDate(e.date)} · {daysLabel(e.daysUntil)}</span>
+                    </li>;
+                  })}</ul>
+                )}
+              </section>
+            </div>
+          </div>
+
+          {!noAccountYet && <>
+          <section className="summary-grid summary-compact" aria-label="Cartões, dívidas e tarefas">
+            <Stat label="Faturas de cartão em aberto" value={formatBRL(d.openInvoices)} to="/financas/cartoes" />
+            <Stat label="Dívidas: falta pagar" value={formatBRL(d.debtsRemaining)} to="/financas/dividas" />
+            <Stat label="Tarefas de hoje" value={String(d.tasksToday)} to="/agenda/tarefas" hint={d.tasksToday > 0 ? plural(d.tasksDoneToday, 'concluída', 'concluídas') : undefined} />
           </section>
 
+          <h2 className="section-title">Tendências</h2>
           <div className="chart-grid">
-            <ChartCard title="Receitas versus despesas" columns={['Mês', 'Receitas', 'Despesas']} rows={d.incomeVsExpense.map((p) => [monthLabel(p.month), formatBRL(p.income), formatBRL(p.expense)])}
-              empty={d.incomeVsExpense.every((p) => p.income === 0 && p.expense === 0)}><IncomeExpenseChart data={d.incomeVsExpense} /></ChartCard>
-            <ChartCard title="Despesas por categoria (mês)" columns={['Categoria', 'Valor']} rows={d.expenseByCategory.map((c) => [c.parentName ? `${c.parentName} › ${c.name}` : c.name, formatBRL(c.amount)])} empty={d.expenseByCategory.length === 0}>
-              <HorizontalBars data={d.expenseByCategory.slice(0, 8).map((c) => ({ name: c.parentName ? `${c.parentName} › ${c.name}` : c.name, amount: c.amount }))} />
+            <ChartCard title="Receitas e despesas" columns={['Mês', 'Receitas', 'Despesas']} rows={d.incomeVsExpense.map((p) => [monthLabel(p.month), formatBRL(p.income), formatBRL(p.expense)])}
+              empty={!hasMovement}><Chart><IncomeExpenseChart data={d.incomeVsExpense} /></Chart></ChartCard>
+            <ChartCard title="Para onde foi o dinheiro" columns={['Categoria', 'Valor']} rows={d.expenseByCategory.map((c) => [c.parentName ? `${c.parentName} › ${c.name}` : c.name, formatBRL(c.amount)])} empty={d.expenseByCategory.length === 0}>
+              <Chart><HorizontalBars data={d.expenseByCategory.slice(0, 8).map((c) => ({ name: c.parentName ? `${c.parentName} › ${c.name}` : c.name, amount: c.amount }))} /></Chart>
             </ChartCard>
-            <ChartCard title="Evolução do saldo" columns={['Mês', 'Saldo']} rows={d.balanceEvolution.map((p) => [monthLabel(p.month), formatBRL(p.value)])}><LineSeries data={d.balanceEvolution} name="Saldo" /></ChartCard>
-            <ChartCard title="Evolução das dívidas" columns={['Mês', 'Saldo devedor']} rows={d.debtEvolution.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={d.debtEvolution.every((p) => p.value === 0)}>
-              <LineSeries data={d.debtEvolution} name="Saldo devedor" color="#B4234A" />
-            </ChartCard>
-            <ChartCard title="Gastos por forma de pagamento (mês)" columns={['Forma', 'Valor']} rows={d.byPaymentMethod.map((p) => [p.name, formatBRL(p.amount)])} empty={d.byPaymentMethod.length === 0}><PieByName data={d.byPaymentMethod} /></ChartCard>
+            <ChartCard title="Saldo das contas" columns={['Mês', 'Saldo']} rows={d.balanceEvolution.map((p) => [monthLabel(p.month), formatBRL(p.value)])} empty={d.balanceEvolution.every((p) => p.value === 0)}><Chart><LineSeries data={d.balanceEvolution} name="Saldo" /></Chart></ChartCard>
             <section className="card" aria-labelledby="next-title">
-              <h2 id="next-title">Previsão dos próximos meses</h2>
-              <ul className="list">{d.forecastNextMonths.map((f) => <li key={f.month} className="list-row"><span className="list-main">{monthLabel(f.month)}</span><span className="num-inline">{formatBRL(f.value)}</span></li>)}</ul>
-              <p className="muted small">Contas, obrigações recorrentes, parcelas de dívidas e faturas ainda em aberto.</p>
-            </section>
-            <section className="card" aria-labelledby="budget-summary-title">
-              <h2 id="budget-summary-title">Orçamentos do mês</h2>
-              {budgets.isLoading ? <p className="muted">Carregando limites…</p> : budgets.isError ? (
-                <p className="form-error" role="alert">Não foi possível carregar os orçamentos.</p>
-              ) : !budgets.data?.length ? (
-                <p className="muted">Ainda não há limites definidos para este mês.</p>
-              ) : <ul className="list">
-                {[...budgets.data].sort((a, b) => b.percentageUsed - a.percentageUsed).slice(0, 5).map((budget) => {
-                  const percent = Math.max(0, budget.percentageUsed);
-                  const tone = budget.status === 'EXCEEDED' ? 'neg' : budget.status === 'WARNING' ? 'budget-warning' : '';
-                  return <li key={budget.id} className="list-row">
-                    <div className="list-main">
-                      <span>{budget.categoryName}</span>
-                      <div className="progress" role="img" aria-label={`${Math.round(percent)}% de ${budget.categoryName} utilizado`}><div className={tone} style={{ width: `${Math.min(percent, 100)}%` }} /></div>
-                      <span className="small muted">{formatBRL(budget.spentAmount)} de {formatBRL(budget.limitAmount)} · {percent.toFixed(0)}%</span>
-                    </div>
-                    <span className={`num-inline ${tone}`}>{budget.remainingAmount >= 0 ? `Restam ${formatBRL(budget.remainingAmount)}` : `Excedido ${formatBRL(-budget.remainingAmount)}`}</span>
-                  </li>;
-                })}
-              </ul>}
-              <Link to="/financas/orcamentos">Gerenciar orçamentos</Link>
+              <h2 id="next-title">Já previsto para os próximos meses</h2>
+              {d.forecastNextMonths.every((f) => f.value === 0) ? <p className="muted">Nada previsto ainda.</p> :
+                <ul className="list">{d.forecastNextMonths.map((f) => <li key={f.month} className="list-row"><span className="list-main">{monthLabel(f.month)}</span><span className="num-inline">{formatBRL(f.value)}</span></li>)}</ul>}
+              <p className="muted small">Contas, obrigações recorrentes, parcelas de dívidas e faturas em aberto.</p>
             </section>
           </div>
-
-          <h2 className="section-title">Produtividade</h2>
-          <section className="summary-grid" aria-label="Indicadores de produtividade">
-            <Stat label="Tarefas de hoje" value={String(d.tasksToday)} to="/agenda/tarefas" />
-            <Stat label="Concluídas hoje" value={String(d.tasksDoneToday)} tone="pos" />
-            <Stat label="Pendentes hoje" value={String(d.tasksPending)} />
-            <Stat label="Atrasadas (90 dias)" value={String(d.tasksOverdue)} tone={d.tasksOverdue > 0 ? 'neg' : undefined} to="/agenda/tarefas" />
-          </section>
-          <div className="two-col">
-            <section className="card" aria-labelledby="ev-title"><h2 id="ev-title"><CalendarClock size={18} aria-hidden="true" /> Próximos eventos (7 dias)</h2>
-              {d.upcomingEvents.length === 0 ? <p className="muted">Nenhum evento nos próximos dias.</p> : <ul className="list">{d.upcomingEvents.map((e, i) => (
-                <li key={i} className="list-row"><span className="list-main">{e.title}{e.conflict && <span className="chip chip-expense"> <AlertTriangle size={12} aria-hidden="true" /> conflito</span>}</span>
-                  <span className="muted small">{formatDate(e.date)} {e.allDay ? '· dia inteiro' : e.startTime ? `· ${e.startTime.slice(0, 5)}` : ''}</span></li>))}</ul>}
-              <Link to="/agenda/calendario">Abrir calendário</Link>
-            </section>
-            <section className="card" aria-labelledby="fin-title"><h2 id="fin-title"><Wallet size={18} aria-hidden="true" /> Compromissos financeiros (7 dias)</h2>
-              {d.upcomingCommitments.length === 0 ? <p className="muted">Nenhum vencimento nos próximos dias.</p> : <ul className="list">{d.upcomingCommitments.map((c, i) => (
-                <li key={i} className="list-row"><span className="list-main">{c.title}{c.overdue && <span className="chip chip-expense"> atrasado</span>}</span>
-                  <span className="muted small">{formatDate(c.date)}</span><span className={`num-inline ${c.direction === 'IN' ? 'pos' : ''}`}>{c.amount !== null ? formatBRL(c.amount) : ''}</span></li>))}</ul>}
-              <Link to="/financas/cartoes"><CreditCard size={14} aria-hidden="true" /> Cartões</Link> · <Link to="/financas/dividas">Dívidas</Link> · <Link to="/agenda/tarefas"><ListChecks size={14} aria-hidden="true" /> Tarefas</Link>
-            </section>
-          </div>
+          <p className="muted small">Mais gráficos e filtros em <Link to="/relatorios">Relatórios</Link>.</p>
+          </>}
         </>
       )}
     </>

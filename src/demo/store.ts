@@ -11,7 +11,10 @@ export interface Tx extends Row {
   dueDate: string | null; settledDate: string | null; status: 'PLANNED' | 'SETTLED' | 'CANCELED'; accountId: string;
   categoryId: string | null; paymentMethodId: string | null; notes: string | null; transferGroupId: string | null;
   reversalOfId: string | null; reversed: boolean; sourceType: 'DEBT_PAYMENT' | 'INVOICE_PAYMENT' | 'RECURRING' | null; tagIds: string[];
+  importRef?: string; // linha do extrato importado
 }
+export interface Goal extends Row { name: string; targetAmount: number; targetDate: string | null }
+export interface GoalEntry extends Row { goalId: string; amount: number; date: string; note: string | null }
 export interface Budget extends Row { categoryId: string; month: string; limitAmount: number }
 export interface Card extends Row { name: string; institution: string | null; brand: string | null; creditLimit: number; closingDay: number; dueDay: number; paymentAccountId: string; active: boolean; notes: string | null }
 export interface Purchase extends Row {
@@ -37,8 +40,8 @@ export interface Recurring extends Row {
   description: string; type: 'INCOME' | 'EXPENSE'; amount: number; accountId: string; categoryId: string | null; paymentMethodId: string | null;
   active: boolean; notes: string | null; recurrence: Rule; settled: string[];
 }
-export interface CostItem extends Row { eventId: string; description: string; categoryId: string | null; amount: number; optionGroup: string | null; selected: boolean; transactionId: string | null }
-export interface Reserve extends Row { eventId: string; amount: number; date: string; note: string | null }
+export interface CostItem extends Row { eventId: string; occurrenceDate?: string | null; description: string; categoryId: string | null; amount: number; optionGroup: string | null; selected: boolean; transactionId: string | null; cardPurchaseId?: string | null }
+export interface Reserve extends Row { eventId: string; occurrenceDate?: string | null; amount: number; date: string; note: string | null }
 
 export interface Db {
   signedIn: boolean;
@@ -49,7 +52,13 @@ export interface Db {
   recurring: Recurring[]; costItems: CostItem[]; reserves: Reserve[];
   reminderSettings: { eventsEnabled: boolean; eventDays: number; tasksEnabled: boolean; taskDays: number; billsEnabled: boolean; billDays: number };
   dismissedReminders: string[];
+  imports?: DemoImport[];
+  goals?: Goal[];
+  goalEntries?: GoalEntry[];
 }
+
+/** Histórico das importações; {@code snapshot} é o lançamento como ficou, para saber se mudou depois. */
+export interface DemoImport { id: string; accountId: string; createdAt: string; created: number; settled: number; items: { txId: string; settledPlanned: boolean; recurringId: string | null; snapshot: string }[] }
 
 const KEY = 'lifeflow:demo:v1';
 
@@ -181,7 +190,7 @@ function seed(): Db {
   return {
     signedIn: true,
     userName: 'Visitante Demo',
-    userEmail: 'demonstracao@lifeflow.app',
+    userEmail: 'demonstracao@exemplo.test',
     accounts: [checking, wallet],
     categories,
     tags: [{ id: newId(), name: 'Importante', color: '#B4234A' }],
@@ -216,6 +225,8 @@ function seed(): Db {
       costItem('Alimentação', 350, cat('Alimentação', 'Restaurante'), null),
     ],
     reserves: [{ id: newId(), eventId: trip.id, amount: 500, date: addDays(now, -10), note: 'Primeira reserva' }],
+    goals: [{ id: 'demo-goal', name: 'Reserva de emergência', targetAmount: 6000, targetDate: addMonths(now, 10) }],
+    goalEntries: [{ id: newId(), goalId: 'demo-goal', amount: 400, date: addDays(now, -15), note: null }],
     reminderSettings: { eventsEnabled: true, eventDays: 3, tasksEnabled: true, taskDays: 1, billsEnabled: true, billDays: 5 },
     dismissedReminders: [],
   };

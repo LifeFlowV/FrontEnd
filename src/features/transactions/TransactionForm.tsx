@@ -26,32 +26,41 @@ type FormData = z.infer<typeof schema>;
 
 interface Props {
   initial?: Transaction;
+  /** Lançamento que está sendo repetido: preenche um lançamento novo, com a data de hoje. */
+  template?: Transaction;
   defaultType?: 'INCOME' | 'EXPENSE';
   onSubmit: (input: TransactionInput) => Promise<void>;
   onCancel: () => void;
 }
 
-export function TransactionForm({ initial, defaultType = 'EXPENSE', onSubmit, onCancel }: Props) {
+export function TransactionForm({ initial, template, defaultType = 'EXPENSE', onSubmit, onCancel }: Props) {
   const lookups = useLookups();
   const [formError, setFormError] = useState<string>();
   const editingSettled = initial?.status === 'SETTLED';
-  const initialType = initial && (initial.type === 'INCOME' || initial.type === 'EXPENSE') ? initial.type : defaultType;
+  const source = initial ?? template;
+  const initialType = source && (source.type === 'INCOME' || source.type === 'EXPENSE') ? source.type : defaultType;
+  // O lançamento repetido pode apontar para uma conta arquivada ou uma categoria inativa: aí o campo volta ao padrão.
+  const stillExists = (id: string | null | undefined, options: { value: string }[]) => (id && options.some((o) => o.value === id) ? id : '');
+  const accountId = initial?.accountId
+    ?? (lookups.accounts.find((a) => a.id === template?.accountId) ?? lookups.accounts[0])?.id ?? '';
+  const categoryId = initial ? initial.categoryId ?? '' : stillExists(template?.categoryId, categoryOptions(lookups.categoryTree, initialType));
+  const paymentMethodId = initial ? initial.paymentMethodId ?? '' : stillExists(template?.paymentMethodId, lookups.methods.map((m) => ({ value: m.id })));
 
-  const { register, handleSubmit, watch, setError, formState: { errors, isSubmitting } } = useForm<FormData>({
+  const { register, handleSubmit, watch, setError, setValue, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       type: initialType,
-      description: initial?.description ?? '',
-      amount: initial ? formatDecimal(initial.amount) : '',
+      description: source?.description ?? '',
+      amount: source ? formatDecimal(source.amount) : '',
       competenceDate: initial?.competenceDate ?? todayISO(),
-      settled: initial ? initial.status === 'SETTLED' : false,
+      settled: initial ? initial.status === 'SETTLED' : true,
       settledDate: initial?.settledDate ?? todayISO(),
       dueDate: initial?.dueDate ?? initial?.competenceDate ?? todayISO(),
-      accountId: initial?.accountId ?? lookups.accounts[0]?.id ?? '',
-      categoryId: initial?.categoryId ?? '',
-      paymentMethodId: initial?.paymentMethodId ?? '',
-      notes: initial?.notes ?? '',
-      tagIds: initial?.tagIds ?? [],
+      accountId,
+      categoryId,
+      paymentMethodId,
+      notes: source?.notes ?? '',
+      tagIds: source?.tagIds ?? [],
     },
   });
   const type = watch('type');
@@ -104,14 +113,15 @@ export function TransactionForm({ initial, defaultType = 'EXPENSE', onSubmit, on
         <SelectField label="Categoria" options={categoryOpts} error={errors.categoryId?.message} {...register('categoryId')} />
         <SelectField label="Forma de pagamento" options={paymentOptions} error={errors.paymentMethodId?.message} {...register('paymentMethodId')} />
       </div>
-      <label className="check form-check">
-        <input type="checkbox" disabled={editingSettled} {...register('settled')} />
-        {type === 'INCOME' ? 'Já foi recebida' : 'Já foi paga'}
-      </label>
+      <fieldset className="segmented" disabled={editingSettled}>
+        <legend>Situação</legend>
+        <label><input type="radio" name="situacao" checked={settled} onChange={() => setValue('settled', true)} /><span>{type === 'INCOME' ? 'Já recebi' : 'Já paguei'}</span></label>
+        <label><input type="radio" name="situacao" checked={!settled} onChange={() => setValue('settled', false)} /><span>{type === 'INCOME' ? 'Vou receber' : 'Vou pagar'}</span></label>
+      </fieldset>
       {settled ? (
         <Field label={type === 'INCOME' ? 'Data do recebimento' : 'Data do pagamento'} type="date" max={todayISO()} error={errors.settledDate?.message} {...register('settledDate')} />
       ) : (
-        <Field label="Vencimento" type="date" hint="Enquanto não for liquidada, não altera o saldo atual." {...register('dueDate')} />
+        <Field label="Vencimento" type="date" hint={type === 'INCOME' ? 'O saldo só muda quando você marcar como recebida.' : 'O saldo só muda quando você marcar como paga.'} {...register('dueDate')} />
       )}
       {lookups.tags.length > 0 && (
         <fieldset className="picker">
