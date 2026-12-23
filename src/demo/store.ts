@@ -13,8 +13,6 @@ export interface Tx extends Row {
   reversalOfId: string | null; reversed: boolean; sourceType: 'DEBT_PAYMENT' | 'INVOICE_PAYMENT' | 'RECURRING' | null; tagIds: string[];
   importRef?: string; // linha do extrato importado
 }
-export interface Goal extends Row { name: string; targetAmount: number; targetDate: string | null }
-export interface GoalEntry extends Row { goalId: string; amount: number; date: string; note: string | null }
 export interface Budget extends Row { categoryId: string; month: string; limitAmount: number }
 export interface Card extends Row { name: string; institution: string | null; brand: string | null; creditLimit: number; closingDay: number; dueDay: number; paymentAccountId: string; active: boolean; notes: string | null }
 export interface Purchase extends Row {
@@ -53,8 +51,6 @@ export interface Db {
   reminderSettings: { eventsEnabled: boolean; eventDays: number; tasksEnabled: boolean; taskDays: number; billsEnabled: boolean; billDays: number };
   dismissedReminders: string[];
   imports?: DemoImport[];
-  goals?: Goal[];
-  goalEntries?: GoalEntry[];
 }
 
 /** Histórico das importações; {@code snapshot} é o lançamento como ficou, para saber se mudou depois. */
@@ -225,8 +221,6 @@ function seed(): Db {
       costItem('Alimentação', 350, cat('Alimentação', 'Restaurante'), null),
     ],
     reserves: [{ id: newId(), eventId: trip.id, amount: 500, date: addDays(now, -10), note: 'Primeira reserva' }],
-    goals: [{ id: 'demo-goal', name: 'Reserva de emergência', targetAmount: 6000, targetDate: addMonths(now, 10) }],
-    goalEntries: [{ id: newId(), goalId: 'demo-goal', amount: 400, date: addDays(now, -15), note: null }],
     reminderSettings: { eventsEnabled: true, eventDays: 3, tasksEnabled: true, taskDays: 1, billsEnabled: true, billDays: 5 },
     dismissedReminders: [],
   };

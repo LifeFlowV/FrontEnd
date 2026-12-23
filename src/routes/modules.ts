@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, BarChart3, Bell, Calculator, CalendarDays, CreditCard, FileUp, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Target, Wallet,
+  ArrowLeftRight, BarChart3, Bell, Calculator, CalendarDays, CreditCard, FileUp, HandCoins, Landmark, LayoutDashboard, ListChecks, PiggyBank, Settings, Tags, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -41,9 +41,6 @@ export const modules: ModuleDef[] = [
   { key: 'orcamentos', path: 'financas/orcamentos', label: 'Orçamentos', icon: PiggyBank,
     summary: 'Defina limites mensais por categoria e acompanhe o que já foi gasto.',
     features: ['Limite mensal por categoria', 'Aviso ao chegar a 80% e ao ultrapassar o limite', 'Compras no cartão incluídas pelo mês da fatura'] },
-  { key: 'metas', path: 'financas/metas', label: 'Metas', icon: Target,
-    summary: 'Junte dinheiro para o que você quer, com prazo opcional.',
-    features: ['Quanto falta e quanto guardar por mês', 'Sem mexer no saldo das contas'] },
   {
     key: 'calendario', path: 'agenda/calendario', label: 'Calendário', icon: CalendarDays,
     summary: 'Compromissos, tarefas e vencimentos financeiros em um só calendário.',
@@ -89,7 +86,7 @@ export type NavEntry =
 /** Navegação principal. No computador vira o menu lateral; no celular, a barra inferior. Categorias, Configurações e Tutorial ficam no menu do perfil. */
 export const mainNav: NavEntry[] = [
   { kind: 'link', key: 'inicio', label: 'Início', icon: LayoutDashboard, to: '/', end: true },
-  { kind: 'group', key: 'financas', label: 'Finanças', icon: Wallet, items: ['transacoes', 'contas', 'cartoes', 'dividas', 'orcamentos', 'metas'].map(byKey) },
+  { kind: 'group', key: 'financas', label: 'Finanças', icon: Wallet, items: ['transacoes', 'contas', 'cartoes', 'dividas', 'orcamentos'].map(byKey) },
   { kind: 'group', key: 'agenda', label: 'Agenda', icon: CalendarDays, items: ['calendario', 'tarefas', 'custos'].map(byKey) },
   { kind: 'link', key: 'relatorios', label: 'Relatórios', icon: BarChart3, to: `/${byKey('relatorios').path}` },
 ];

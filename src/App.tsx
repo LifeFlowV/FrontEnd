@@ -21,7 +21,6 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ defa
 const AccountsPage = lazy(() => import('./pages/AccountsPage').then((m) => ({ default: m.AccountsPage })));
 const BudgetsPage = lazy(() => import('./pages/BudgetsPage').then((m) => ({ default: m.BudgetsPage })));
 const CardsPage = lazy(() => import('./pages/CardsPage').then((m) => ({ default: m.CardsPage })));
-const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
 const DebtsPage = lazy(() => import('./pages/DebtsPage').then((m) => ({ default: m.DebtsPage })));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -37,7 +36,6 @@ function pageFor(m: ModuleDef) {
     case 'cartoes': return <CardsPage />;
     case 'dividas': return <DebtsPage />;
     case 'orcamentos': return <BudgetsPage />;
-    case 'metas': return <GoalsPage />;
     case 'calendario': return <CalendarPage />;
     case 'custos': return <EventPlansPage />;
     case 'lembretes': return <RemindersPage />;

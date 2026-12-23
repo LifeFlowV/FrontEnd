@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { GoogleCalendarPanel } from '../features/google/GoogleCalendarPanel';
 import { ChangePasswordPanel } from '../features/settings/ChangePasswordPanel';
 import { UserDataPanel } from '../features/settings/UserDataPanel';
 import { PaymentMethodsPanel } from '../features/transactions/PaymentMethodsPanel';
@@ -20,7 +19,6 @@ export function SettingsPage() {
         </dl>
         <button className="btn" onClick={() => void logout()}>Sair da conta</button>
       </section>
-      <GoogleCalendarPanel />
       <ChangePasswordPanel />
       <PaymentMethodsPanel />
       <UserDataPanel />

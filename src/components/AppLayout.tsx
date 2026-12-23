@@ -4,7 +4,6 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { QuickAdd } from '../features/quickAdd/QuickAdd';
 import { mainNav, modules, type NavEntry } from '../routes/modules';
 import { useAuth } from '../hooks/useAuth';
-import { useGoogleAutoSync } from '../hooks/useGoogle';
 import { useLookups } from '../hooks/useLookups';
 import { Dialog } from './Dialog';
 import { Logo } from './Logo';
@@ -19,7 +18,6 @@ export function AppLayout() {
   const { user } = useAuth();
   // Os formulários escolhem a conta padrão ao abrir, então as listas de apoio precisam estar carregadas antes.
   const lookups = useLookups();
-  useGoogleAutoSync();
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
   const tutorialKey = user ? `lifeflow:tutorial-completed:${user.id}` : undefined;

@@ -82,15 +82,4 @@ describe('servidor de demonstração', () => {
     const again = await call('/imports/preview', 'POST', { accountId: account.id, lines: [line] });
     expect(again.lines[0].status).toBe('NEW');
   });
-
-  it('guardar numa meta tira o valor do disponível e não deixa retirar a mais', async () => {
-    const before = await call('/event-plans');
-    const goal = await call('/goals', 'POST', { name: 'Viagem', targetAmount: 100, targetDate: null });
-    await call(`/goals/${goal.id}/entries`, 'POST', { amount: 40, note: null });
-    const after = await call('/event-plans');
-    expect(after.available).toBeCloseTo(before.available - 40, 2);
-    await expect(call(`/goals/${goal.id}/entries`, 'POST', { amount: -41, note: null })).rejects.toThrow('retirar mais');
-    await call(`/goals/${goal.id}`, 'DELETE');
-    expect((await call('/event-plans')).available).toBeCloseTo(before.available, 2);
-  });
 });

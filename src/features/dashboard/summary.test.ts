@@ -38,9 +38,3 @@ describe('resumo do início', () => {
     expect(plural(0, 'item', 'itens')).toBe('0 itens');
   });
 });
-
-describe('metas no "livre até o fim do mês"', () => {
-  it('desconta o guardado nas metas além do guardado para eventos', () => {
-    expect(freeThisMonth({ balance: 1000, held: 100, goals: 250.5, billsToPay: 200, earlierOverdue: 0 })).toBe(449.5);
-  });
-});

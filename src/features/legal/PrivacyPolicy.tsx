@@ -25,7 +25,6 @@ export function PrivacyPolicy() {
         <li>preferências de lembretes e os lembretes que você dispensou.</li>
       </ul>
       <p><strong>Extratos bancários:</strong> quando você importa um arquivo, ele é lido no seu aparelho e não é enviado. A data, o valor, a descrição e a identificação de cada linha vão ao servidor para evitar lançamentos repetidos. Só ficam gravadas as linhas que você confirma.</p>
-      <p><strong>Google Agenda, só se você conectar:</strong> o endereço da sua conta do Google, uma chave de acesso (guardada cifrada) e os compromissos da sua agenda principal do último mês até seis meses à frente: título, data, horário, local e descrição. Eles passam a fazer parte da sua agenda no Cronograna, e os compromissos que você cria aqui são gravados na sua agenda do Google. Não lemos e-mails, contatos nem arquivos.</p>
       <p><strong>Dados técnicos:</strong> o endereço de internet (IP), usado para limitar tentativas de login e de recuperação de senha, e o registro da sua sessão. Para essa limitação, o IP fica só na memória do servidor. As empresas de hospedagem também mantêm registros de acesso.</p>
       <p><strong>O que não pedimos:</strong> CPF, número completo de cartão, código de segurança, senha de banco, localização, contatos, câmera ou microfone. O Cronograna não se conecta ao seu banco.</p>
 
@@ -35,7 +34,6 @@ export function PrivacyPolicy() {
         <li><strong>Criar e manter sua conta</strong> (cadastro e sessão): execução do contrato (V).</li>
         <li><strong>Mostrar sua agenda, finanças, cálculos e lembretes</strong> (o que você registra): execução do contrato (V).</li>
         <li><strong>Recuperar sua senha</strong> (e-mail): execução do contrato (V).</li>
-        <li><strong>Sincronizar com o Google Agenda</strong> (dados da agenda do Google): consentimento (I), que você pode retirar quando quiser.</li>
         <li><strong>Proteger contas contra invasão e abuso</strong> (IP, sessão e tentativas de acesso): legítimo interesse (IX).</li>
         <li><strong>Manter cópias de segurança</strong> (todos os dados do app): legítimo interesse (IX).</li>
         <li><strong>Cumprir lei ou ordem de autoridade</strong> (o que for exigido): obrigação legal (II) e exercício de direitos (VI).</li>
@@ -58,9 +56,7 @@ export function PrivacyPolicy() {
         <li><strong>Vercel:</strong> site e encaminhamento dos acessos ao servidor. Rede mundial; empresa dos Estados Unidos.</li>
         <li><strong>Brevo:</strong> e-mail de recuperação de senha. União Europeia.</li>
         <li><strong>GitHub:</strong> guarda das cópias de segurança cifradas. Fora do Brasil; empresa dos Estados Unidos.</li>
-        <li><strong>Google:</strong> somente se você conectar o Google Agenda, para ler e gravar compromissos na sua própria conta, sob os termos do Google. Estados Unidos e outros países.</li>
       </ul>
-      <p>O uso das informações recebidas das APIs do Google segue a <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Política de Dados do Usuário dos Serviços de API do Google</a>, inclusive os requisitos de uso limitado: elas servem só para mostrar e sincronizar a sua agenda, não são usadas em publicidade, não são vendidas e ninguém da nossa parte as lê, salvo com o seu pedido, por segurança ou por exigência legal.</p>
       <p>Também podemos entregar dados quando a lei ou uma ordem de autoridade competente exigir.</p>
       <p><strong>Transferência para fora do Brasil:</strong> como a lista mostra, seus dados são tratados em outros países. Isso é necessário para prestar o serviço que você pediu (LGPD, art. 33, IX).</p>
 
@@ -70,7 +66,6 @@ export function PrivacyPolicy() {
         <li><strong>Depois que você exclui a conta:</strong> os dados são apagados do banco na hora e podem continuar em cópias de segurança cifradas por até 30 dias.</li>
         <li><strong>Link de recuperação de senha:</strong> vale 30 minutos e uma única vez; o registro é apagado depois de 24 horas, na limpeza seguinte.</li>
         <li><strong>Sessão:</strong> expira após 8 horas sem uso.</li>
-        <li><strong>Chave de acesso ao Google:</strong> até você desconectar o Google Agenda ou excluir a conta. Os compromissos já copiados seguem a regra dos demais dados.</li>
         <li><strong>Registros de acesso das empresas de hospedagem:</strong> prazo limitado, definido por cada empresa.</li>
       </ul>
       <p>Se for preciso restaurar uma cópia de segurança, as contas excluídas depois dela serão apagadas de novo.</p>
@@ -84,7 +79,6 @@ export function PrivacyPolicy() {
         <li><strong>Baixar uma cópia:</strong> Configurações, em <strong>Seus dados</strong>, botão <strong>Baixar meus dados</strong>.</li>
         <li><strong>Excluir a conta:</strong> no mesmo lugar, botão <strong>Excluir minha conta</strong>. Não tem como desfazer.</li>
         <li><strong>Trocar a senha:</strong> em Configurações.</li>
-        <li><strong>Retirar o acesso ao Google:</strong> em Configurações, <strong>Google Agenda</strong>, botão <strong>Desconectar</strong>, ou na página de permissões da sua conta do Google.</li>
         <li><strong>Corrigir nome ou e-mail e outros pedidos:</strong> escreva para <ContactLink />. Respondemos em até 15 dias e podemos confirmar sua identidade antes.</li>
       </ul>
       <p>Se achar que não atendemos, você pode reclamar à ANPD (Agência Nacional de Proteção de Dados).</p>
