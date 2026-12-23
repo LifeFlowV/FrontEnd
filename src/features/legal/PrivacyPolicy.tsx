@@ -1,4 +1,4 @@
-import { ContactLink, EFFECTIVE_DATE, OWNER_NAME } from './info';
+import { ContactLink, OWNER_NAME, PRIVACY_DATE } from './info';
 
 /*
  * Precisa continuar verdadeira: ao passar a coletar um dado novo, trocar de fornecedor de hospedagem
@@ -7,7 +7,7 @@ import { ContactLink, EFFECTIVE_DATE, OWNER_NAME } from './info';
 export function PrivacyPolicy() {
   return (
     <>
-      <p className="muted">Vale a partir de {EFFECTIVE_DATE}.</p>
+      <p className="muted">Vale a partir de {PRIVACY_DATE}.</p>
       <p>O Cronograna é um aplicativo de agenda e finanças pessoais. Esta política explica quais dados pessoais tratamos, para quê, com quem eles ficam e o que você pode fazer. Ela segue a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).</p>
 
       <h2>1. Quem é o responsável</h2>
@@ -22,7 +22,8 @@ export function PrivacyPolicy() {
         <li>dívidas, com o nome do credor, valores e juros;</li>
         <li>orçamentos, categorias e etiquetas;</li>
         <li>tarefas, eventos (com local e descrição), custos e reservas de eventos;</li>
-        <li>preferências de lembretes e os lembretes que você dispensou.</li>
+        <li>preferências de lembretes e os lembretes que você dispensou;</li>
+        <li>as opiniões que você envia pelo botão <strong>Enviar opinião</strong>, com o nome da tela em que você estava.</li>
       </ul>
       <p><strong>Extratos bancários:</strong> quando você importa um arquivo, ele é lido no seu aparelho e não é enviado. A data, o valor, a descrição e a identificação de cada linha vão ao servidor para evitar lançamentos repetidos. Só ficam gravadas as linhas que você confirma.</p>
       <p><strong>Google Agenda, só se você conectar:</strong> o endereço da sua conta do Google, uma chave de acesso (guardada cifrada) e os compromissos da sua agenda principal do último mês até seis meses à frente: título, data, horário, local e descrição. Eles passam a fazer parte da sua agenda no Cronograna, e os compromissos que você cria aqui são gravados na sua agenda do Google. Não lemos e-mails, contatos nem arquivos.</p>
@@ -35,6 +36,7 @@ export function PrivacyPolicy() {
         <li><strong>Criar e manter sua conta</strong> (cadastro e sessão): execução do contrato (V).</li>
         <li><strong>Mostrar sua agenda, finanças, cálculos e lembretes</strong> (o que você registra): execução do contrato (V).</li>
         <li><strong>Recuperar sua senha</strong> (e-mail): execução do contrato (V).</li>
+        <li><strong>Corrigir problemas e melhorar o app</strong> (suas opiniões; quem as lê vê de qual conta vieram): legítimo interesse (IX).</li>
         <li><strong>Sincronizar com o Google Agenda</strong> (dados da agenda do Google): consentimento (I), que você pode retirar quando quiser.</li>
         <li><strong>Proteger contas contra invasão e abuso</strong> (IP, sessão e tentativas de acesso): legítimo interesse (IX).</li>
         <li><strong>Manter cópias de segurança</strong> (todos os dados do app): legítimo interesse (IX).</li>

@@ -46,6 +46,8 @@ on('GET', '/user-data/export', ({ db }) => {
 });
 on('POST', '/user-data/delete', () => fail('No modo demonstração não há conta para excluir.', 'password'));
 
+on('POST', '/feedback', () => fail('No modo demonstração a opinião não é enviada.', undefined, 503));
+
 // Google Agenda precisa do servidor de verdade: no modo demonstração a tela nem aparece.
 on('GET', '/google/status', () => ({ available: false, connected: false, email: null, lastSyncAt: null, needsReconnect: false, error: null }));
 
