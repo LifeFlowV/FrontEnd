@@ -40,6 +40,8 @@ type Dlg =
   | { kind: 'delete'; item: CalendarItem }
   | null;
 
+const SCROLL_TIME = '07:00:00';
+
 export function CalendarPage() {
   const navigate = useNavigate();
   const calendarRef = useRef<FullCalendar>(null);
@@ -80,6 +82,13 @@ export function CalendarPage() {
     const end = new Date(arg.end); end.setDate(end.getDate() - 1);
     setRange((r) => { const next = { from: toISODate(arg.start), to: toISODate(end) }; return r && r.from === next.from && r.to === next.to ? r : next; });
   };
+
+  // Vindo da Lista ou do Mês, a grade de horas é desenhada antes de receber os 620px e ficaria na meia-noite.
+  useEffect(() => {
+    if (!viewType.startsWith('timeGrid')) return;
+    const frame = requestAnimationFrame(() => calendarRef.current?.getApi().scrollToTime(SCROLL_TIME));
+    return () => cancelAnimationFrame(frame);
+  }, [viewType]);
 
   // ---------- arrastar e redimensionar (persistem no backend; em falha, desfaz) ----------
   const reschedule = async (info: EventDropArg | EventResizeDoneArg) => {
@@ -205,7 +214,7 @@ export function CalendarPage() {
           footerToolbar={narrow ? { center: 'listWeek,timeGridDay,timeGridThreeDay,dayGridMonth' } : false}
           buttonText={{ today: 'Hoje', month: 'Mês', week: 'Semana', day: 'Dia', list: 'Lista' }}
           noEventsContent="Nada marcado neste período."
-          eventInteractive nowIndicator selectable selectMirror editable eventDurationEditable eventStartEditable scrollTime="07:00:00" slotDuration="00:30:00"
+          eventInteractive nowIndicator selectable selectMirror editable eventDurationEditable eventStartEditable scrollTime={SCROLL_TIME} slotDuration="00:30:00"
           events={events} eventContent={eventContent} datesSet={onDatesSet} select={onSelect}
           eventClick={(arg: EventClickArg) => setDlg({ kind: 'detail', item: arg.event.extendedProps.item as CalendarItem })}
           eventDrop={(info) => void reschedule(info)} eventResize={(info) => void reschedule(info)}
