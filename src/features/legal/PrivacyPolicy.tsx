@@ -48,7 +48,7 @@ export function PrivacyPolicy() {
       <p>Os campos de texto livre aceitam qualquer coisa. Evite escrever neles dados sensíveis, como informações de saúde, religião ou opinião política. Se anotar nomes ou informações de outras pessoas (um credor, um convidado), registre só o necessário.</p>
 
       <h2>5. Cookies e o que fica no seu aparelho</h2>
-      <p>Usamos apenas dois cookies, ambos necessários: um mantém você conectado (<code>LIFEFLOW_SESSION</code>) e outro protege contra pedidos falsos feitos em seu nome (<code>XSRF-TOKEN</code>). A sessão expira após 8 horas sem uso. Não há cookies de publicidade nem ferramentas de medição de audiência.</p>
+      <p>Usamos apenas dois cookies, ambos necessários: um mantém você conectado (<code>LIFEFLOW_SESSION</code>) e outro protege contra pedidos falsos feitos em seu nome (<code>XSRF-TOKEN</code>). Você continua conectado neste aparelho até tocar em Sair ou passar 7 dias sem usar o app. Em um aparelho que outras pessoas usam, saia da conta ao terminar. Não há cookies de publicidade nem ferramentas de medição de audiência.</p>
       <p>O navegador guarda o tema escolhido, se você já viu o tutorial, a preferência de notificações e os avisos já mostrados. Para abrir mais rápido e poder ser instalado, ele também guarda os arquivos do app, mas não os seus dados.</p>
       <p><strong>No aplicativo Android:</strong> títulos e datas dos próximos lembretes ficam no celular, para avisar mesmo com o app fechado. Eles são apagados quando o app percebe que você saiu da conta ou a excluiu. As permissões usadas são internet, notificações e reagendar avisos depois que o celular reinicia.</p>
 
@@ -71,7 +71,7 @@ export function PrivacyPolicy() {
         <li><strong>Conta e tudo o que você registrou:</strong> enquanto a conta existir.</li>
         <li><strong>Depois que você exclui a conta:</strong> os dados são apagados do banco na hora e podem continuar em cópias de segurança cifradas por até 30 dias.</li>
         <li><strong>Link de recuperação de senha:</strong> vale 30 minutos e uma única vez; o registro é apagado depois de 24 horas, na limpeza seguinte.</li>
-        <li><strong>Sessão:</strong> expira após 8 horas sem uso.</li>
+        <li><strong>Sessão:</strong> expira após 7 dias sem uso, ou na hora em que você sai ou exclui a conta. Trocar ou redefinir a senha encerra os outros aparelhos conectados.</li>
         <li><strong>Chave de acesso ao Google:</strong> até você desconectar o Google Agenda ou excluir a conta. Os compromissos já copiados seguem a regra dos demais dados.</li>
         <li><strong>Registros de acesso das empresas de hospedagem:</strong> prazo limitado, definido por cada empresa.</li>
       </ul>
