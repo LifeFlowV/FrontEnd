@@ -62,6 +62,28 @@ test('lançar uma despesa', async ({ page }) => {
   await expect(page.getByRole('row', { name: /Mercado do teste/ })).toContainText('45,90');
 });
 
+test('o calendário mostra a lista e o mês, no computador e no celular', async ({ page }) => {
+  await newPerson(page);
+  await api(page, 'POST', '/tasks', { title: 'Tarefa do calendário', date: today() });
+  const view = page.locator('.calendar-card .fc-view-harness');
+  const height = async () => (await view.boundingBox())?.height ?? 0;
+
+  await page.goto('/agenda/calendario');
+  await page.getByRole('button', { name: 'Lista', exact: true }).click();
+  await expect.poll(height).toBeGreaterThan(80);
+  await expect(view.getByText('Tarefa do calendário')).toBeInViewport();
+  await page.getByRole('button', { name: 'Mês', exact: true }).click();
+  await expect.poll(height).toBeGreaterThan(300);
+  await page.getByRole('button', { name: 'Semana', exact: true }).click();
+  await expect.poll(height).toBeGreaterThan(500);
+  await expect.poll(height).toBeLessThan(800); // a grade de horas continua com altura fixa
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload(); // no celular o calendário abre direto na lista
+  await expect.poll(height).toBeGreaterThan(80);
+  await expect(view.getByText('Tarefa do calendário')).toBeInViewport();
+});
+
 test('pagar a fatura do cartão', async ({ page }) => {
   const account = await newPerson(page);
   const card = await api(page, 'POST', '/credit-cards', { name: 'Cartão Teste', institution: null, brand: null, creditLimit: 2000, closingDay: 25, dueDay: 5, paymentAccountId: account.id, notes: null });

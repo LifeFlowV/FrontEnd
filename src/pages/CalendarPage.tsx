@@ -49,6 +49,7 @@ export function CalendarPage() {
   // No celular a semana em sete colunas não cabe: abre na lista.
   const [narrow] = useState(() => window.matchMedia('(max-width: 760px)').matches);
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+  const [viewType, setViewType] = useState(narrow ? 'listWeek' : 'timeGridWeek');
   const [types, setTypes] = useState<CalendarItemType[]>(ALL_TYPES);
   const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState('');
@@ -75,6 +76,7 @@ export function CalendarPage() {
   }), [items]);
 
   const onDatesSet = (arg: DatesSetArg) => {
+    setViewType(arg.view.type);
     const end = new Date(arg.end); end.setDate(end.getDate() - 1);
     setRange((r) => { const next = { from: toISODate(arg.start), to: toISODate(end) }; return r && r.from === next.from && r.to === next.to ? r : next; });
   };
@@ -193,9 +195,10 @@ export function CalendarPage() {
           plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
           locale={ptBrLocale}
           initialView={narrow ? 'listWeek' : 'timeGridWeek'}
+          // Grade de horas com altura fixa: cabe na tela e abre às 07:00, sem 24 horas de rolagem na página.
+          // Lista e Mês crescem com o conteúdo. O FullCalendar só lê o 'auto' daqui: dentro de `views` a área fica com altura 0.
+          contentHeight={viewType.startsWith('timeGrid') ? 620 : 'auto'}
           views={{
-            // Grade de horas com altura fixa: cabe na tela e abre às 07:00, sem 24 horas de rolagem na página.
-            timeGrid: { contentHeight: 620 }, dayGrid: { contentHeight: 'auto' }, list: { contentHeight: 'auto' },
             timeGridThreeDay: { type: 'timeGrid', duration: { days: 3 }, buttonText: '3 dias' },
           }}
           headerToolbar={narrow ? { left: 'prev,next', center: 'title', right: 'today' } : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridThreeDay,timeGridDay,listWeek' }}
