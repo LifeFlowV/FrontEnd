@@ -14,6 +14,7 @@ import { paymentMethodService, transactionService, type ListParams } from '../se
 import type { PaymentMethodInput, TransactionFilters, TransactionInput, TransferInput } from '../types/transaction';
 import { budgetService } from '../services/budgetService';
 import type { BudgetInput } from '../types/budget';
+import { AGENDA_CHANGED } from './useGoogle';
 
 
 export const useAccounts = (includeArchived: boolean) =>
@@ -163,7 +164,11 @@ export const useRecurringBills = () => useQuery({ queryKey: ['recurring', 'list'
 /** Tarefas, eventos e itens financeiros aparecem juntos: qualquer alteração invalida todas as visões. */
 function useInvalidateAgenda() {
   const queryClient = useQueryClient();
-  return () => Promise.all(['tasks', 'events', 'calendar', 'dashboard', 'reports', 'recurring', 'transactions', 'accounts', 'event-plans', 'reminders'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+  return () => {
+    // a sincronização com o Google Agenda escuta este aviso
+    window.dispatchEvent(new Event(AGENDA_CHANGED));
+    return Promise.all(['tasks', 'events', 'calendar', 'dashboard', 'reports', 'recurring', 'transactions', 'accounts', 'event-plans', 'reminders'].map((k) => queryClient.invalidateQueries({ queryKey: [k] })));
+  };
 }
 
 export function useAgendaMutations() {

@@ -6,7 +6,7 @@ import { ApiError } from '../services/api';
 import { addDays, addMonths, daysBetween, monthOf, occurrences, parse, iso, today, type Rule } from './dates';
 import {
   defaultCategories, discard, invoiceDates, load, money, newId, save, splitCents,
-  type AgendaEvent, type Card, type CostItem, type Db, type Debt, type DebtInstallment, type DemoImport, type Purchase, type Recurring, type Task, type Tx,
+  type AgendaEvent, type Card, type CostItem, type Db, type Debt, type DebtInstallment, type DemoImport, type Goal, type Purchase, type Recurring, type Task, type Tx,
 } from './store';
 
 type Body = Record<string, any>;
@@ -45,6 +45,9 @@ on('GET', '/user-data/export', ({ db }) => {
   return { format: 1, exportedAt: new Date().toISOString(), user: user(db), data };
 });
 on('POST', '/user-data/delete', () => fail('No modo demonstração não há conta para excluir.', 'password'));
+
+// Google Agenda precisa do servidor de verdade: no modo demonstração a tela nem aparece.
+on('GET', '/google/status', () => ({ available: false, connected: false, email: null, lastSyncAt: null, needsReconnect: false, error: null }));
 
 on('GET', '/actuator/health', () => ({ status: 'UP' }));
 
@@ -324,6 +327,56 @@ on('PUT', '/budgets', ({ db, body }) => {
   return budgetView(db, budget);
 });
 on('DELETE', '/budgets/:id', ({ db, p }) => drop(db.budgets, p[0]));
+
+// ---------- metas de economia ----------
+
+function goalView(db: Db, goal: Goal) {
+  const entries = (db.goalEntries ?? []).filter((e) => e.goalId === goal.id).sort((a, b) => a.date.localeCompare(b.date));
+  const saved = sum(entries, (e) => e.amount);
+  const remaining = money(Math.max(0, goal.targetAmount - saved));
+  const [y, m] = today().split('-').map(Number);
+  const [ty, tm] = (goal.targetDate ?? today()).split('-').map(Number);
+  const months = (ty - y) * 12 + (tm - m) + 1;
+  const perMonth = goal.targetDate && remaining > 0 && goal.targetDate >= today() ? Math.ceil(Math.round(remaining * 100) / months) / 100 : null;
+  return { ...goal, saved, remaining, perMonth, entries: entries.map(({ goalId: _, ...e }) => e) };
+}
+
+function goalFields(body: Body, current?: Goal) {
+  if (body.targetDate && body.targetDate !== current?.targetDate && body.targetDate < today()) fail('O prazo não pode ser uma data que já passou.', 'targetDate', 422);
+  return { name: String(body.name).trim(), targetAmount: money(body.targetAmount), targetDate: body.targetDate || null };
+}
+
+on('GET', '/goals', ({ db }) => {
+  const goals = (db.goals ?? []).map((g) => goalView(db, g));
+  return { totalTarget: sum(goals, (g) => g.targetAmount), totalSaved: sum(goals, (g) => g.saved), goals };
+});
+on('POST', '/goals', ({ db, body }) => {
+  const goal = { id: newId(), ...goalFields(body) };
+  (db.goals ??= []).push(goal);
+  return goalView(db, goal);
+});
+on('PUT', '/goals/:id', ({ db, p, body }) => {
+  const goal = find(db.goals ?? [], p[0]);
+  return goalView(db, Object.assign(goal, goalFields(body, goal)));
+});
+on('DELETE', '/goals/:id', ({ db, p }) => {
+  drop(db.goals ?? [], p[0]);
+  db.goalEntries = (db.goalEntries ?? []).filter((e) => e.goalId !== p[0]);
+});
+on('POST', '/goals/:id/entries', ({ db, p, body }) => {
+  const goal = find(db.goals ?? [], p[0]);
+  const amount = money(body.amount);
+  if (money(goalView(db, goal).saved + amount) < 0) fail('Não é possível retirar mais do que está guardado.', 'amount', 422);
+  (db.goalEntries ??= []).push({ id: newId(), goalId: goal.id, amount, date: body.date ?? today(), note: body.note ?? null });
+  return goalView(db, goal);
+});
+on('DELETE', '/goals/:id/entries/:entry', ({ db, p }) => {
+  const goal = find(db.goals ?? [], p[0]);
+  const entry = find(db.goalEntries ?? [], p[1]);
+  if (money(goalView(db, goal).saved - entry.amount) < 0) fail('Excluir este lançamento deixaria o total guardado negativo.', undefined, 422);
+  drop(db.goalEntries ?? [], p[1]);
+  return goalView(db, goal);
+});
 
 // ---------- cartões e faturas ----------
 
@@ -924,7 +977,8 @@ on('GET', '/event-plans', ({ db }) => {
     const tx = linkedTx(db, item);
     return tx?.status === 'PLANNED' && billed(tx.dueDate ?? tx.competenceDate) ? tx.amount : 0;
   })));
-  return { consolidatedBalance: balance(db), totalHeld, totalHeldInBills, available: money(balance(db) - totalHeld), totalToReserve: sum(events, (e) => e.toReserve), events };
+  const goalsSaved = sum(db.goalEntries ?? [], (e) => e.amount);
+  return { consolidatedBalance: balance(db), totalHeld, totalHeldInBills, goalsSaved, available: money(balance(db) - totalHeld - goalsSaved), totalToReserve: sum(events, (e) => e.toReserve), events };
 });
 on('GET', '/events/:id/plan', ({ db, p, q }) => planView(db, p[0], planDate(db, p[0], q)));
 on('POST', '/events/:id/plan/items', ({ db, p, q, body }) => {

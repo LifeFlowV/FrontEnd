@@ -53,6 +53,8 @@ export interface PlansOverview {
   totalHeld: number;
   /** Parte de {@link totalHeld} guardada para contas que já vencem até o fim do mês (ou estão atrasadas). */
   totalHeldInBills?: number;
+  /** Guardado nas metas de economia; também sai de {@link available}. */
+  goalsSaved?: number;
   available: number;
   totalToReserve: number;
   events: PlanSummary[];

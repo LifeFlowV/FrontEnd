@@ -71,6 +71,7 @@
 .list-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; flex-wrap: wrap; }
 .list-row + .list-row { border-top: 1px solid var(--line); }
 .row-actions { display: flex; gap: 2px; margin-left: auto; }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .cat-icon { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; flex: none; }
 .tag-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 
