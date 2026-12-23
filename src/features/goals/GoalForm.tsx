@@ -33,7 +33,8 @@ export function GoalForm({ initial, onSubmit, onCancel }: { initial?: Goal; onSu
       <Field label="O que você quer juntar" placeholder="Ex.: Viagem de férias" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
       <div className="form-row">
         <Field label="Valor da meta (R$)" inputMode="decimal" placeholder="Ex.: 3.000,00" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <Field label="Até quando (opcional)" type="date" min={initial ? undefined : todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
+        <Field label="Até quando (opcional)" type="date" min={initial ? undefined : todayISO()} value={date} onChange={(e) => setDate(e.target.value)}
+          hint="Com prazo, a meta aparece no Calendário." />
       </div>
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={onCancel}>Cancelar</button>

@@ -200,6 +200,7 @@ test('criar uma meta, guardar e ver o desconto no início', async ({ page }) => 
   const form = page.getByRole('dialog', { name: 'Nova meta' });
   await form.getByLabel('O que você quer juntar').fill('Viagem do teste');
   await form.getByLabel('Valor da meta (R$)').fill('900,00');
+  await form.getByLabel('Até quando (opcional)').fill(today());
   await form.getByRole('button', { name: 'Criar meta' }).click();
   await expect(form).toBeHidden();
 
@@ -213,7 +214,12 @@ test('criar uma meta, guardar e ver o desconto no início', async ({ page }) => 
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Livre até o fim do mês' })).toContainText(/Livre até o fim do mês\s*R\$\s750,00/);
 
-  await page.goto('/financas/metas');
+  await page.goto('/agenda/calendario');
+  await page.locator('.calendar-card').getByText(/Meta: Viagem do teste/).click();
+  const detail = page.getByRole('dialog', { name: 'Meta: Viagem do teste' });
+  await expect(detail).toContainText(/R\$\s900,00 para juntar/);
+  await detail.getByRole('button', { name: 'Abrir no módulo' }).click();
+
   await page.getByRole('button', { name: 'Excluir Viagem do teste' }).click();
   await page.getByRole('dialog', { name: 'Excluir meta?' }).getByRole('button', { name: 'Excluir' }).click();
   await expect(page.getByRole('button', { name: 'Criar primeira meta' })).toBeVisible();

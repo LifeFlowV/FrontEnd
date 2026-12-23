@@ -1,4 +1,4 @@
-import { CalendarDays, CreditCard, HandCoins, ListChecks, Receipt, Repeat, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CreditCard, HandCoins, ListChecks, Receipt, Repeat, Target, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { InlineError, InlineLoading } from '../../components/ScreenMessage';
 import { useAgendaMutations, useCalendarItems } from '../../hooks/useResources';
@@ -8,7 +8,7 @@ import { friendlyDate, formatBRL, todayISO, toISODate } from '../../utils/format
 import { errorMessage } from '../../utils/forms';
 import { groupByDay } from './summary';
 
-const ICONS: Record<CalendarItemType, LucideIcon> = { TASK: ListChecks, EVENT: CalendarDays, BILL: Receipt, RECURRING_BILL: Repeat, DEBT_INSTALLMENT: HandCoins, INVOICE_DUE: CreditCard };
+const ICONS: Record<CalendarItemType, LucideIcon> = { TASK: ListChecks, EVENT: CalendarDays, BILL: Receipt, RECURRING_BILL: Repeat, DEBT_INSTALLMENT: HandCoins, INVOICE_DUE: CreditCard, GOAL: Target };
 const LIMIT = 12;
 
 function inDays(n: number) {

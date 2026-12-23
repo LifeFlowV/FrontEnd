@@ -717,6 +717,11 @@ function calendarItems(db: Db, from: string, to: string): Item[] {
       add({ type: 'INVOICE_DUE', sourceId: inv.id, title: `Fatura ${card.name}`, date: inv.dueDate, status: inv.status, done: inv.status === 'PAID', amount: inv.status === 'PAID' ? inv.total : inv.remaining, direction: 'OUT', overdue: inv.status === 'OVERDUE' });
     }
   }
+  for (const g of db.goals ?? []) {
+    if (!g.targetDate || !inRange(g.targetDate)) continue;
+    const done = sum((db.goalEntries ?? []).filter((e) => e.goalId === g.id), (e) => e.amount) >= g.targetAmount;
+    add({ type: 'GOAL', sourceId: g.id, title: `Meta: ${g.name}`, date: g.targetDate, status: done ? 'DONE' : 'PLANNED', done, amount: g.targetAmount, overdue: !done && g.targetDate < now });
+  }
   return out.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? '') || a.title.localeCompare(b.title));
 }
 
@@ -812,7 +817,7 @@ on('GET', '/dashboard', ({ db, q }) => {
     tasksOverdue: calendarItems(db, addDays(now, -90), addDays(now, -1)).filter((i) => i.type === 'TASK' && i.overdue).length,
     upcomingEvents: week.filter((i) => i.type === 'EVENT' && !i.done && i.status !== 'CANCELED').slice(0, 8)
       .map((i) => ({ title: i.title, date: i.date, startTime: i.startTime, endTime: i.endTime, allDay: i.allDay, conflict: i.conflict })),
-    upcomingCommitments: week.filter((i) => i.type !== 'EVENT' && i.type !== 'TASK' && !i.done).slice(0, 8)
+    upcomingCommitments: week.filter((i) => i.type !== 'EVENT' && i.type !== 'TASK' && i.type !== 'GOAL' && !i.done).slice(0, 8)
       .map((i) => ({ type: i.type, title: i.title, date: i.date, amount: i.amount, direction: i.direction, overdue: i.overdue })),
     incomeVsExpense: monthly(db, lastMonths(month, 6)), expenseByCategory: byCategory(db, entries), balanceEvolution: balanceHistory(db, 6),
     debtEvolution: debtHistory(db, 6), byPaymentMethod: named(entries, (e) => db.methods.find((m) => m.id === e.methodId)?.name ?? null),
@@ -1075,7 +1080,7 @@ on('DELETE', '/events/:id/plan/reserves/:reserve', ({ db, p, q }) => {
 function reminders(db: Db, ahead = 0) {
   const now = today();
   const s = db.reminderSettings;
-  const lead = (type: string) => (type === 'EVENT' ? (s.eventsEnabled ? s.eventDays : null) : type === 'TASK' ? (s.tasksEnabled ? s.taskDays : null) : s.billsEnabled ? s.billDays : null);
+  const lead = (type: string) => (type === 'GOAL' ? null : type === 'EVENT' ? (s.eventsEnabled ? s.eventDays : null) : type === 'TASK' ? (s.tasksEnabled ? s.taskDays : null) : s.billsEnabled ? s.billDays : null);
   let dismissed = 0;
   const items = calendarItems(db, addDays(now, -180), addDays(now, 35)).flatMap((i) => {
     const days = lead(i.type);

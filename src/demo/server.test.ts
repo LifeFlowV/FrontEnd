@@ -93,4 +93,15 @@ describe('servidor de demonstração', () => {
     await call(`/goals/${goal.id}`, 'DELETE');
     expect((await call('/event-plans')).available).toBeCloseTo(before.available, 2);
   });
+
+  it('a meta com prazo aparece no calendário e não vira lembrete', async () => {
+    const date = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA');
+    const goal = await call('/goals', 'POST', { name: 'Notebook', targetAmount: 900, targetDate: date });
+    const items = await call(`/calendar?from=${date}&to=${date}&types=GOAL`);
+    expect(items).toMatchObject([{ type: 'GOAL', sourceId: goal.id, title: 'Meta: Notebook', date, amount: 900, status: 'PLANNED', done: false }]);
+    const reminders = await call('/reminders?ahead=7');
+    expect(reminders.items.filter((r: any) => r.type === 'GOAL')).toHaveLength(0);
+    await call(`/goals/${goal.id}/entries`, 'POST', { amount: 900, note: null });
+    await expect(call(`/calendar?from=${date}&to=${date}&types=GOAL`)).resolves.toMatchObject([{ status: 'DONE', done: true }]);
+  });
 });

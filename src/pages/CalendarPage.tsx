@@ -24,10 +24,10 @@ import { formatBRL, formatDate, toISODate } from '../utils/format';
 import { planLink } from '../utils/eventPlan';
 
 const TYPE_COLORS: Record<CalendarItemType, string> = {
-  TASK: '#2A4BD7', EVENT: '#0F6E8C', BILL: '#B4410B', RECURRING_BILL: '#8F5B00', DEBT_INSTALLMENT: '#B4234A', INVOICE_DUE: '#475569',
+  TASK: '#2A4BD7', EVENT: '#0F6E8C', BILL: '#B4410B', RECURRING_BILL: '#8F5B00', DEBT_INSTALLMENT: '#B4234A', INVOICE_DUE: '#475569', GOAL: '#6B3FA0',
 };
 const ALL_TYPES = Object.keys(TYPE_COLORS) as CalendarItemType[];
-const ROUTES: Partial<Record<CalendarItemType, string>> = { BILL: '/financas/transacoes', RECURRING_BILL: '/financas/transacoes', DEBT_INSTALLMENT: '/financas/dividas', INVOICE_DUE: '/financas/cartoes' };
+const ROUTES: Partial<Record<CalendarItemType, string>> = { BILL: '/financas/transacoes', RECURRING_BILL: '/financas/transacoes', DEBT_INSTALLMENT: '/financas/dividas', INVOICE_DUE: '/financas/cartoes', GOAL: '/financas/metas' };
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const cut = (v: string | null) => (v ? v.slice(0, 5) : null);
 
@@ -240,10 +240,10 @@ export function CalendarPage() {
         {item && (
           <div>
             <p className="muted">{itemTypeLabels[item.type]} · {formatDate(item.date)}{item.startTime ? ` · ${cut(item.startTime)}${item.endTime ? `–${cut(item.endTime)}` : ''}` : ''}{item.recurring ? ' · recorrente' : ''}</p>
-            {item.amount !== null && <p><strong>{formatBRL(item.amount)}</strong> {item.direction === 'IN' ? 'a receber' : 'a pagar'}</p>}
+            {item.amount !== null && <p><strong>{formatBRL(item.amount)}</strong> {item.type === 'GOAL' ? 'para juntar' : item.direction === 'IN' ? 'a receber' : 'a pagar'}</p>}
             {item.location && <p>{item.location}</p>}
             {item.conflict && <p className="form-error" role="alert">Há outro compromisso no mesmo horário.</p>}
-            <p>Status: <strong>{item.done ? 'Concluído' : item.overdue ? 'Em atraso' : calendarStatusLabel(item)}</strong></p>
+            <p>Status: <strong>{item.done && item.type !== 'GOAL' ? 'Concluído' : item.overdue ? 'Em atraso' : calendarStatusLabel(item)}</strong></p>
             <div className="dialog-actions" style={{ justifyContent: 'flex-start' }}>
               {item.type === 'TASK' && <button className="btn btn-primary" onClick={() => void toggleTask(item).then(() => setDlg(null))}>{item.done ? 'Reabrir' : 'Concluir'}</button>}
               {item.type === 'EVENT' && (['DONE', 'NOT_DONE', 'CANCELED', 'SCHEDULED'] as EventStatus[]).filter((s) => s !== item.status).map((s) => (
