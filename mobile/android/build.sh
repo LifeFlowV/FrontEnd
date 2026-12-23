@@ -3,7 +3,8 @@
 #   sudo apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 zip
 #
 #   mobile/android/build.sh                               # APK de demonstração (dados fictícios no aparelho)
-#   SERVER_URL=https://seu-endereco mobile/android/build.sh   # APK que abre um site publicado
+#   SERVER_URL=https://seu-endereco mobile/android/build.sh   # APK que abre um site publicado (conta real)
+#   SERVER_URL=https://lifeflow-six-sigma.vercel.app mobile/android/build.sh   # o site no ar
 #
 # KEYSTORE aponta a chave de assinatura. Guarde-a: o Android só atualiza um app instalado se a chave for a mesma.
 set -euo pipefail

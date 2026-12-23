@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -13,6 +14,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,6 +68,15 @@ public class MainActivity extends Activity {
       public boolean shouldOverrideUrlLoading(WebView view, String url) {
         Uri uri = Uri.parse(url);
         if ("https".equals(uri.getScheme()) && appHost.equals(uri.getHost())) return false;
+        // O Google não autoriza acesso de dentro de um app assim, e o navegador de fora não tem esta sessão:
+        // a agenda é conectada pelo site, e a ligação (guardada no servidor) vale aqui também.
+        if ("accounts.google.com".equals(uri.getHost())) {
+          Toast.makeText(MainActivity.this,
+              "Conecte o Google Agenda pelo site, no navegador. Depois ele sincroniza aqui também.",
+              Toast.LENGTH_LONG).show();
+          view.reload();
+          return true;
+        }
         // qualquer outro endereço abre fora do app, sem acesso à ponte nativa
         try {
           startActivity(new Intent(Intent.ACTION_VIEW, uri));
@@ -104,6 +115,8 @@ public class MainActivity extends Activity {
   protected void onPause() {
     // última chance de atualizar os avisos antes de o app sair da tela
     web.evaluateJavascript("window.dispatchEvent(new Event('lifeflow:sync'))", null);
+    // grava o login no aparelho já: o Android pode encerrar o app antes de o WebView fazer isso sozinho
+    CookieManager.getInstance().flush();
     super.onPause();
   }
 
