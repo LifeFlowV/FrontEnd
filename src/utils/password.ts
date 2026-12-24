@@ -11,6 +11,6 @@ export const newPasswordSchema = z
 export const passwordHint = 'Mínimo de 8 caracteres, com letras e números.';
 
 /** O link do e-mail traz o token no fragmento (#token=...), que não é enviado ao servidor do site. */
-export function resetTokenFromHash(hash: string): string | null {
+export function tokenFromHash(hash: string): string | null {
   return new URLSearchParams(hash.replace(/^#/, '')).get('token') || null;
 }

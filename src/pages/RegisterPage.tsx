@@ -23,12 +23,16 @@ export function RegisterPage() {
   const { register: signUp } = useAuth();
   const navigate = useNavigate();
   const [formError, setFormError] = useState<string>();
+  const [sentTo, setSentTo] = useState<string>();
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   const onSubmit = handleSubmit(async ({ name, email, password }) => {
     setFormError(undefined);
     try {
-      await signUp({ name, email, password });
+      if (!(await signUp({ name, email, password }))) {
+        setSentTo(email);
+        return;
+      }
       navigate('/', { replace: true, state: { startTutorial: true } });
     } catch (error) {
       if (error instanceof ApiError) {
@@ -40,6 +44,19 @@ export function RegisterPage() {
       }
     }
   });
+
+  if (sentTo) {
+    return (
+      <AuthLayout title="Confira seu e-mail" subtitle="Falta só um passo.">
+        <p className="form-success" role="status">
+          Enviamos uma mensagem para {sentTo}. Abra o link e digite a senha que você acabou de escolher. Confira também a caixa de spam.
+        </p>
+        <p className="muted">O link vale por 24 horas. Se este e-mail já tiver uma conta, a mensagem explica como entrar.</p>
+        <button type="button" className="btn btn-block" onClick={() => setSentTo(undefined)}>Não chegou? Tentar de novo</button>
+        <p className="auth-switch"><Link to="/entrar">Entrar</Link></p>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout title="Criar conta" subtitle="Leva menos de um minuto.">

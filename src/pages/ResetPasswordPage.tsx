@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { Field } from '../components/Field';
 import { authService } from '../services/authService';
 import { applyApiError } from '../utils/forms';
-import { newPasswordSchema, passwordHint, resetTokenFromHash } from '../utils/password';
+import { newPasswordSchema, passwordHint, tokenFromHash } from '../utils/password';
 import { AuthLayout } from './AuthLayout';
 
 const schema = z
@@ -16,7 +16,7 @@ const schema = z
 type FormData = z.infer<typeof schema>;
 
 export function ResetPasswordPage() {
-  const token = resetTokenFromHash(useLocation().hash);
+  const token = tokenFromHash(useLocation().hash);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [formError, setFormError] = useState<string>();

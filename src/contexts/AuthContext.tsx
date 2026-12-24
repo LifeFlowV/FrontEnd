@@ -10,7 +10,9 @@ interface AuthState {
   error: Error | null;
   refetch: () => void;
   login: (input: LoginInput) => Promise<User>;
-  register: (input: RegisterInput) => Promise<User>;
+  /** null: falta confirmar o e-mail. */
+  register: (input: RegisterInput) => Promise<User | null>;
+  confirmSignup: (input: { token: string; password: string }) => Promise<User>;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
 }
@@ -27,7 +29,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
   const registerMutation = useMutation({
     mutationFn: authService.register,
-    onSuccess: (user) => queryClient.setQueryData(['me'], user),
+    onSuccess: (user) => {
+      if (user) queryClient.setQueryData(['me'], user);
+    },
+  });
+  const confirmMutation = useMutation({
+    mutationFn: ({ token, password }: { token: string; password: string }) => authService.confirmSignup(token, password),
+    onSuccess: (user) => {
+      // Se havia outra conta aberta neste aparelho, nada dela pode aparecer na nova.
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
+      queryClient.setQueryData(['me'], user);
+    },
   });
   const logoutMutation = useMutation({
     mutationFn: authService.logout,
@@ -66,10 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refetch,
       login: loginMutation.mutateAsync,
       register: registerMutation.mutateAsync,
+      confirmSignup: confirmMutation.mutateAsync,
       logout: logoutMutation.mutateAsync,
       logoutEverywhere: logoutEverywhereMutation.mutateAsync,
     }),
-    [meQuery.data, meQuery.isLoading, meQuery.error, refetch, loginMutation.mutateAsync, registerMutation.mutateAsync, logoutMutation.mutateAsync, logoutEverywhereMutation.mutateAsync],
+    [meQuery.data, meQuery.isLoading, meQuery.error, refetch, loginMutation.mutateAsync, registerMutation.mutateAsync, confirmMutation.mutateAsync, logoutMutation.mutateAsync, logoutEverywhereMutation.mutateAsync],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
