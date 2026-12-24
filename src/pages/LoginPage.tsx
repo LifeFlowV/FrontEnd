@@ -20,14 +20,17 @@ export function LoginPage() {
   const state = useLocation().state as { from?: string; passwordReset?: boolean } | null;
   const from = state?.from ?? '/';
   const [formError, setFormError] = useState<string>();
+  const [refused, setRefused] = useState(false);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   const onSubmit = handleSubmit(async (data) => {
     setFormError(undefined);
+    setRefused(false);
     try {
       await login(data);
       navigate(from, { replace: true });
     } catch (error) {
+      setRefused(error instanceof ApiError && error.status === 401);
       setFormError(error instanceof ApiError ? error.message : 'Algo deu errado. Tente novamente.');
     }
   });
@@ -37,6 +40,8 @@ export function LoginPage() {
       <form onSubmit={onSubmit} noValidate>
         {state?.passwordReset && !formError && <p className="form-success" role="status">Senha redefinida. Entre com a nova senha.</p>}
         {formError && <p className="form-error" role="alert">{formError}</p>}
+        {/* A mesma dica em toda recusa: assim não revela se há um cadastro esperando confirmação. */}
+        {refused && <p className="muted">Acabou de criar a conta? Antes, abra o link que enviamos ao seu e-mail.</p>}
         <Field label="E-mail" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <Field label="Senha" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
         <p className="auth-forgot"><Link to="/esqueci-senha">Esqueci minha senha</Link></p>
