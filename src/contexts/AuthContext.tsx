@@ -12,6 +12,7 @@ interface AuthState {
   login: (input: LoginInput) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
   logout: () => Promise<void>;
+  logoutEverywhere: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);
@@ -31,6 +32,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logoutMutation = useMutation({
     mutationFn: authService.logout,
     onSettled: () => {
+      queryClient.clear();
+      queryClient.setQueryData(['me'], null);
+    },
+  });
+
+  // Aqui só sai se o servidor confirmar: senão a pessoa acharia que os outros aparelhos foram desconectados.
+  const logoutEverywhereMutation = useMutation({
+    mutationFn: authService.logoutEverywhere,
+    onSuccess: () => {
       queryClient.clear();
       queryClient.setQueryData(['me'], null);
     },
@@ -57,8 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login: loginMutation.mutateAsync,
       register: registerMutation.mutateAsync,
       logout: logoutMutation.mutateAsync,
+      logoutEverywhere: logoutEverywhereMutation.mutateAsync,
     }),
-    [meQuery.data, meQuery.isLoading, meQuery.error, refetch, loginMutation.mutateAsync, registerMutation.mutateAsync, logoutMutation.mutateAsync],
+    [meQuery.data, meQuery.isLoading, meQuery.error, refetch, loginMutation.mutateAsync, registerMutation.mutateAsync, logoutMutation.mutateAsync, logoutEverywhereMutation.mutateAsync],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -105,3 +105,11 @@ describe('servidor de demonstração', () => {
     await expect(call(`/calendar?from=${date}&to=${date}&types=GOAL`)).resolves.toMatchObject([{ status: 'DONE', done: true }]);
   });
 });
+
+describe('sair de todos os aparelhos na demonstração', () => {
+  it('encerra a sessão de demonstração', async () => {
+    await call('/auth/login', 'POST', { email: 'a@b.com', password: 'x' });
+    await call('/auth/logout-all', 'POST');
+    await expect(call('/auth/me')).rejects.toMatchObject({ status: 401 });
+  });
+});

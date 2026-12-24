@@ -4,9 +4,19 @@ import { ChangePasswordPanel } from '../features/settings/ChangePasswordPanel';
 import { UserDataPanel } from '../features/settings/UserDataPanel';
 import { PaymentMethodsPanel } from '../features/transactions/PaymentMethodsPanel';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 
 export function SettingsPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, logoutEverywhere } = useAuth();
+  const toast = useToast();
+  const leaveEverywhere = async () => {
+    try {
+      await logoutEverywhere();
+      toast.success('Você saiu em todos os aparelhos.');
+    } catch {
+      toast.error('Não foi possível sair dos outros aparelhos. Tente novamente.');
+    }
+  };
   return (
     <>
       <header className="page-header"><h1>Configurações</h1><p className="muted">Dados da sua conta.</p></header>
@@ -18,7 +28,9 @@ export function SettingsPage() {
           <dt>Fuso horário</dt><dd>{user?.timezone}</dd>
           <dt>Moeda</dt><dd>Real brasileiro (BRL)</dd>
         </dl>
-        <button className="btn" onClick={() => void logout()}>Sair da conta</button>
+        <button className="btn" onClick={() => void logout()}>Sair da conta</button>{' '}
+        <button className="btn" onClick={() => void leaveEverywhere()}>Sair de todos os aparelhos</button>
+        <p className="muted">Use se perdeu um celular ou entrou em um computador que não é seu.</p>
       </section>
       <GoogleCalendarPanel />
       <ChangePasswordPanel />
