@@ -4,7 +4,7 @@ Frontend do LifeFlow: React, TypeScript e Vite.
 
 ## Desenvolvimento local
 
-Requisitos: Node.js 20 ou superior e npm.
+Requisitos: Node.js 22.12 ou superior e npm.
 
 ```bash
 npm ci
