@@ -14,7 +14,7 @@ export function PrivacyPolicy() {
       <p>O controlador dos dados é {OWNER_NAME}. Para qualquer assunto sobre seus dados, escreva para <ContactLink />.</p>
 
       <h2>2. Quais dados tratamos</h2>
-      <p><strong>Cadastro:</strong> nome, e-mail, senha e fuso horário. A senha é guardada apenas em forma embaralhada (hash), que não permite lê-la.</p>
+      <p><strong>Cadastro:</strong> nome, e-mail, senha e fuso horário. A senha é guardada apenas em forma embaralhada (hash), que não permite lê-la. Enquanto você não confirma o e-mail pelo link que enviamos, o cadastro fica guardado à parte.</p>
       <p><strong>O que você registra:</strong></p>
       <ul>
         <li>contas, lançamentos, transferências e formas de pagamento;</li>
@@ -27,7 +27,7 @@ export function PrivacyPolicy() {
       </ul>
       <p><strong>Extratos bancários:</strong> quando você importa um arquivo, ele é lido no seu aparelho e não é enviado. A data, o valor, a descrição e a identificação de cada linha vão ao servidor para evitar lançamentos repetidos. Só ficam gravadas as linhas que você confirma.</p>
       <p><strong>Google Agenda, só se você conectar:</strong> o endereço da sua conta do Google, uma chave de acesso (guardada cifrada) e os compromissos da sua agenda principal do último mês até seis meses à frente: título, data, horário, local e descrição. Eles passam a fazer parte da sua agenda no Cronograna, e os compromissos que você cria aqui são gravados na sua agenda do Google. Não lemos e-mails, contatos nem arquivos.</p>
-      <p><strong>Dados técnicos:</strong> o endereço de internet (IP), usado para limitar tentativas de login e de recuperação de senha, e o registro da sua sessão. Para essa limitação, o IP fica só na memória do servidor. As empresas de hospedagem também mantêm registros de acesso.</p>
+      <p><strong>Dados técnicos:</strong> o endereço de internet (IP), usado para limitar tentativas de cadastro, de login e de recuperação de senha, e o registro da sua sessão. Para essa limitação, o IP fica só na memória do servidor. As empresas de hospedagem também mantêm registros de acesso.</p>
       <p><strong>O que não pedimos:</strong> CPF, número completo de cartão, código de segurança, senha de banco, localização, contatos, câmera ou microfone. O Cronograna não se conecta ao seu banco.</p>
 
       <h2>3. Para que usamos e com qual base legal</h2>
@@ -35,7 +35,7 @@ export function PrivacyPolicy() {
       <ul>
         <li><strong>Criar e manter sua conta</strong> (cadastro e sessão): execução do contrato (V).</li>
         <li><strong>Mostrar sua agenda, finanças, cálculos e lembretes</strong> (o que você registra): execução do contrato (V).</li>
-        <li><strong>Recuperar sua senha</strong> (e-mail): execução do contrato (V).</li>
+        <li><strong>Confirmar seu e-mail e recuperar sua senha</strong> (e-mail): execução do contrato (V).</li>
         <li><strong>Corrigir problemas e melhorar o app</strong> (suas opiniões; quem as lê vê de qual conta vieram): legítimo interesse (IX).</li>
         <li><strong>Sincronizar com o Google Agenda</strong> (dados da agenda do Google): consentimento (I), que você pode retirar quando quiser.</li>
         <li><strong>Proteger contas contra invasão e abuso</strong> (IP, sessão e tentativas de acesso): legítimo interesse (IX).</li>
@@ -58,7 +58,7 @@ export function PrivacyPolicy() {
         <li><strong>Supabase:</strong> banco de dados. Estados Unidos (Oregon).</li>
         <li><strong>Render:</strong> servidor do app. Estados Unidos (Oregon).</li>
         <li><strong>Vercel:</strong> site e encaminhamento dos acessos ao servidor. Rede mundial; empresa dos Estados Unidos.</li>
-        <li><strong>Brevo:</strong> e-mail de recuperação de senha. União Europeia.</li>
+        <li><strong>Brevo:</strong> e-mails de confirmação de cadastro e de recuperação de senha. União Europeia.</li>
         <li><strong>GitHub:</strong> guarda das cópias de segurança cifradas. Fora do Brasil; empresa dos Estados Unidos.</li>
         <li><strong>Google:</strong> somente se você conectar o Google Agenda, para ler e gravar compromissos na sua própria conta, sob os termos do Google. Estados Unidos e outros países.</li>
       </ul>
@@ -70,6 +70,7 @@ export function PrivacyPolicy() {
       <ul>
         <li><strong>Conta e tudo o que você registrou:</strong> enquanto a conta existir.</li>
         <li><strong>Depois que você exclui a conta:</strong> os dados são apagados do banco na hora e podem continuar em cópias de segurança cifradas por até 30 dias.</li>
+        <li><strong>Cadastro não confirmado:</strong> o link vale 24 horas e uma única vez; o registro é apagado depois disso, na limpeza seguinte.</li>
         <li><strong>Link de recuperação de senha:</strong> vale 30 minutos e uma única vez; o registro é apagado depois de 24 horas, na limpeza seguinte.</li>
         <li><strong>Sessão:</strong> expira após 7 dias sem uso, 90 dias depois de entrar, ou na hora em que você sai ou exclui a conta. Você também pode sair de todos os aparelhos de uma vez. Trocar ou redefinir a senha encerra os outros aparelhos conectados.</li>
         <li><strong>Chave de acesso ao Google:</strong> até você desconectar o Google Agenda ou excluir a conta. Os compromissos já copiados seguem a regra dos demais dados.</li>

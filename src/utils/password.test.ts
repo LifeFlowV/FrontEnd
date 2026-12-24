@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newPasswordSchema, resetTokenFromHash } from './password';
+import { newPasswordSchema, tokenFromHash } from './password';
 
 describe('newPasswordSchema', () => {
   it('aceita uma senha com letras e números', () => {
@@ -10,11 +10,11 @@ describe('newPasswordSchema', () => {
   });
 });
 
-describe('resetTokenFromHash', () => {
+describe('tokenFromHash', () => {
   it('lê o token do fragmento', () => {
-    expect(resetTokenFromHash('#token=abc-123_X')).toBe('abc-123_X');
+    expect(tokenFromHash('#token=abc-123_X')).toBe('abc-123_X');
   });
   it.each(['', '#', '#token=', '#outra=1'])('devolve nulo para "%s"', (hash) => {
-    expect(resetTokenFromHash(hash)).toBeNull();
+    expect(tokenFromHash(hash)).toBeNull();
   });
 });

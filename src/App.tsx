@@ -4,6 +4,7 @@ import { AppLayout } from './components/AppLayout';
 import { GuestRoute, ProtectedRoute, SessionReadyRoute } from './components/RouteGuards';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { LoginPage } from './pages/LoginPage';
 import { ModulePage } from './pages/ModulePage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -62,6 +63,7 @@ export default function App() {
       </Route>
       <Route element={<SessionReadyRoute />}>
         <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+        <Route path="/confirmar-email" element={<ConfirmEmailPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
