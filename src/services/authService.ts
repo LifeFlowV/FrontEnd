@@ -16,4 +16,5 @@ export const authService = {
   forgotPassword: (email: string) => api<void>('/auth/password/forgot', { method: 'POST', body: { email } }),
   resetPassword: (token: string, newPassword: string) => api<void>('/auth/password/reset', { method: 'POST', body: { token, newPassword } }),
   logout: () => api<void>('/auth/logout', { method: 'POST' }),
+  logoutEverywhere: () => api<void>('/auth/logout-all', { method: 'POST' }),
 };

@@ -237,3 +237,20 @@ test('enviar uma opinião', async ({ page }) => {
   await expect(page.getByText('Opinião enviada. Obrigado!')).toBeVisible();
   await expect(dialog).toBeHidden();
 });
+
+test('sair de todos os aparelhos desconecta o outro', async ({ page, browser }) => {
+  const address = email();
+  await api(page, 'POST', '/auth/register', { name: 'Pessoa Teste', email: address, password: PASSWORD });
+  const otherContext = await browser.newContext({ baseURL: 'http://localhost:4173' });
+  const other = await otherContext.newPage();
+  await api(other, 'GET', '/auth/me').catch(() => {});
+  await api(other, 'POST', '/auth/login', { email: address, password: PASSWORD });
+
+  await page.goto('/configuracoes');
+  await page.getByRole('button', { name: 'Sair de todos os aparelhos' }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+
+  await other.goto('/configuracoes');
+  await expect(other).toHaveURL(/\/entrar/);
+  await otherContext.close();
+});
