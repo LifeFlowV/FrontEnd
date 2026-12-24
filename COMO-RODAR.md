@@ -5,7 +5,7 @@ Esta é a branch `claude/versao-de-teste`: tudo reunido, **sem merge na `main`**
 > Não use as prévias da Vercel das outras branches para testar: elas falam com o servidor e o banco de produção.
 > A prévia desta branch é a exceção, porque é montada em modo demonstração.
 
-## 1. Só ver o app (precisa do Node.js 20 ou mais novo)
+## 1. Só ver o app (precisa do Node.js 22.12 ou mais novo)
 
 ```bash
 git clone -b claude/versao-de-teste https://github.com/LifeFlowV/FrontEnd.git
