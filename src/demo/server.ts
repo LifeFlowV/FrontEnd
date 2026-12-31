@@ -72,7 +72,14 @@ on('POST', '/accounts', ({ db, body }) => {
   db.accounts.push(a);
   return accountView(db, a);
 });
-on('PUT', '/accounts/:id', ({ db, p, body }) => accountView(db, Object.assign(find(db.accounts, p[0]), body)));
+on('PUT', '/accounts/:id', ({ db, p, body }) => {
+  const account = find(db.accounts, p[0]);
+  const date = body.openingDate as string;
+  if (date > account.openingDate && db.transactions.some((t) => t.accountId === account.id && t.status === 'SETTLED' && !t.reversed && !t.reversalOfId && t.settledDate! >= account.openingDate && t.settledDate! < date)) {
+    fail('Há lançamentos pagos antes dessa data, que sairiam do saldo. Escolha uma data até o primeiro deles.', 'openingDate', 422);
+  }
+  return accountView(db, Object.assign(account, body));
+});
 on('POST', '/accounts/:id/archive', ({ db, p }) => accountView(db, Object.assign(find(db.accounts, p[0]), { archived: true })));
 on('POST', '/accounts/:id/unarchive', ({ db, p }) => accountView(db, Object.assign(find(db.accounts, p[0]), { archived: false })));
 
@@ -151,9 +158,24 @@ function fillTx(body: Body): Partial<Tx> {
   };
 }
 
+/** Pagamento marcado por engano: a parcela, a fatura ou a data da conta recorrente volta a ficar em aberto. */
+function undoPayment(db: Db, tx: Tx) {
+  const source = tx.source ?? fail('Este pagamento é de uma versão antiga da demonstração e não pode ser desfeito.');
+  if (tx.sourceType === 'INVOICE_PAYMENT') drop(db.invoicePayments, source.id);
+  else if (tx.sourceType === 'RECURRING') {
+    const r = db.recurring.find((x) => x.id === source.id);
+    if (r) r.settled = r.settled.filter((d) => d !== source.occurrence);
+  } else {
+    const installment = db.debts.flatMap((d) => d.installments).find((i) => i.id === source.id);
+    if (!installment) return;
+    installment.paid = money(installment.paid - (source.amount ?? 0));
+    if (installment.paid <= 0) Object.assign(installment, { paid: 0, adjustment: 0, lastPaymentDate: null });
+  }
+}
+
 function reverseTx(db: Db, original: Tx, date: string): Tx {
   original.reversed = true;
-  const reversal = makeTx({ ...original, id: newId(), type: original.type === 'INCOME' ? 'EXPENSE' : 'INCOME', description: `Estorno: ${original.description}`.slice(0, 120), competenceDate: date, settledDate: date, reversalOfId: original.id, reversed: false, sourceType: null });
+  const reversal = makeTx({ ...original, id: newId(), type: original.type === 'INCOME' ? 'EXPENSE' : 'INCOME', description: `Estorno: ${original.description}`.slice(0, 120), competenceDate: date, settledDate: date, reversalOfId: original.id, reversed: false, sourceType: null, source: undefined });
   db.transactions.push(reversal);
   return reversal;
 }
@@ -181,8 +203,9 @@ on('POST', '/transactions/:id/settle', ({ db, p, body }) => txView(Object.assign
 on('POST', '/transactions/:id/cancel', ({ db, p }) => txView(Object.assign(find(db.transactions, p[0]), { status: 'CANCELED', settledDate: null })));
 on('POST', '/transactions/:id/reverse', ({ db, p, body }) => {
   const original = find(db.transactions, p[0]);
-  if (original.reversed || original.status !== 'SETTLED') fail('Só é possível estornar um lançamento efetivado e ainda não estornado.');
-  return txView(reverseTx(db, original, body.date ?? today()));
+  if (original.reversed || original.reversalOfId || original.status !== 'SETTLED') fail('Só é possível estornar um lançamento efetivado e ainda não estornado.');
+  if (original.sourceType) undoPayment(db, original);
+  return txView(reverseTx(db, original, body.date ?? (original.sourceType ? original.settledDate! : today())));
 });
 on('DELETE', '/transactions/:id', ({ db, p }) => {
   const t = find(db.transactions, p[0]);
@@ -262,7 +285,7 @@ on('POST', '/imports', ({ db, body }) => {
       const r = find(db.recurring, matchId);
       r.settled.push(matchDate);
       recurringId = r.id;
-      tx = makeTx({ ...common, type: r.type, description: r.description, amount: r.amount, accountId: r.accountId, categoryId: r.categoryId, paymentMethodId: r.paymentMethodId, competenceDate: matchDate, sourceType: 'RECURRING' });
+      tx = makeTx({ ...common, type: r.type, description: r.description, amount: r.amount, accountId: r.accountId, categoryId: r.categoryId, paymentMethodId: r.paymentMethodId, competenceDate: matchDate, sourceType: 'RECURRING', source: { id: r.id, occurrence: matchDate } });
       db.transactions.push(tx);
       done.settled += 1;
     }
@@ -462,8 +485,9 @@ on('POST', '/invoices/:id/payments', ({ db, p, body }) => {
   if (amount <= 0 || amount > summary.remaining) fail('Informe um valor entre zero e o que falta pagar.', 'amount');
   const accountId = body.accountId ?? card.paymentAccountId;
   const date = body.paidDate ?? today();
-  db.invoicePayments.push({ id: newId(), invoiceId: id, accountId, amount, paidDate: date });
-  db.transactions.push(makeTx({ type: 'EXPENSE', description: `Fatura ${card.name}`, amount, accountId, competenceDate: date, settledDate: date, status: 'SETTLED', sourceType: 'INVOICE_PAYMENT' }));
+  const paymentId = newId();
+  db.invoicePayments.push({ id: paymentId, invoiceId: id, accountId, amount, paidDate: date });
+  db.transactions.push(makeTx({ type: 'EXPENSE', description: `Fatura ${card.name}`, amount, accountId, competenceDate: date, settledDate: date, status: 'SETTLED', sourceType: 'INVOICE_PAYMENT', source: { id: paymentId } }));
   return invoiceDetail(db, id);
 });
 
@@ -529,7 +553,7 @@ on('POST', '/debts/installments/:id/payments', ({ db, p, body }) => {
   if (money(body.amount) > installmentView(installment).remaining) fail('O valor passa do que falta pagar.', 'amount');
   installment.paid = money(installment.paid + body.amount);
   installment.lastPaymentDate = date;
-  db.transactions.push(makeTx({ type: 'EXPENSE', description: `${debt.name} (${installment.number}/${debt.installments.length})`, amount: money(body.amount), accountId: body.accountId, categoryId: debt.categoryId, competenceDate: date, settledDate: date, status: 'SETTLED', sourceType: 'DEBT_PAYMENT' }));
+  db.transactions.push(makeTx({ type: 'EXPENSE', description: `${debt.name} (${installment.number}/${debt.installments.length})`, amount: money(body.amount), accountId: body.accountId, categoryId: debt.categoryId, competenceDate: date, settledDate: date, status: 'SETTLED', sourceType: 'DEBT_PAYMENT', source: { id: installment.id, amount: money(body.amount) } }));
   return debtView(debt);
 });
 
@@ -664,7 +688,7 @@ on('POST', '/recurring/:id/settle', ({ db, p, body }) => {
   if (r.settled.includes(body.occurrence)) fail('Esta ocorrência já foi registrada.');
   r.settled.push(body.occurrence);
   const date = body.settledDate ?? today();
-  db.transactions.push(makeTx({ type: r.type, description: r.description, amount: r.amount, accountId: r.accountId, categoryId: r.categoryId, paymentMethodId: r.paymentMethodId, competenceDate: body.occurrence, settledDate: date, status: 'SETTLED', sourceType: 'RECURRING' }));
+  db.transactions.push(makeTx({ type: r.type, description: r.description, amount: r.amount, accountId: r.accountId, categoryId: r.categoryId, paymentMethodId: r.paymentMethodId, competenceDate: body.occurrence, settledDate: date, status: 'SETTLED', sourceType: 'RECURRING', source: { id: r.id, occurrence: body.occurrence } }));
 });
 on('DELETE', '/recurring/:id', ({ db, p }) => drop(db.recurring, p[0]));
 

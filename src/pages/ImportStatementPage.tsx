@@ -118,7 +118,7 @@ export function ImportStatementPage() {
         <InlineLoading label="Carregando contas…" />
       ) : lookups.accounts.length === 0 ? (
         <div className="card">
-          <EmptyState icon={<FileUp size={22} />} title="Cadastre uma conta primeiro">
+          <EmptyState icon={<FileUp size={22} />} title="Adicione uma conta primeiro">
             <p className="muted">O extrato é importado para uma conta sua.</p>
             <Link className="btn btn-primary" to="/financas/contas">Ir para Contas</Link>
           </EmptyState>

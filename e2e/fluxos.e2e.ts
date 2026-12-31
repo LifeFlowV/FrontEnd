@@ -165,10 +165,12 @@ test('repetir um lançamento e trocar de mês', async ({ page }) => {
   const account = await newPerson(page);
   await api(page, 'POST', '/transactions', { type: 'EXPENSE', description: 'Academia do teste', amount: 89.9, competenceDate: today(), dueDate: null, accountId: account.id, categoryId: null, paymentMethodId: null, settled: true, settledDate: today(), notes: 'plano mensal', tagIds: [] });
   await page.goto('/financas/transacoes');
-  await page.getByRole('button', { name: 'Repetir Academia do teste' }).click();
+  await page.getByRole('button', { name: 'Mais ações de Academia do teste' }).click();
+  await page.getByRole('button', { name: 'Repetir este lançamento' }).click();
   const dialog = page.getByRole('dialog', { name: 'Repetir lançamento' });
   await expect(dialog.getByLabel('Descrição')).toHaveValue('Academia do teste');
   await expect(dialog.getByLabel('Valor (R$)')).toHaveValue('89,90');
+  await dialog.getByText('Mais detalhes').click();
   await expect(dialog.getByLabel('Observações (opcional)')).toHaveValue('plano mensal');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(dialog).toBeHidden();
@@ -253,4 +255,46 @@ test('sair de todos os aparelhos desconecta o outro', async ({ page, browser }) 
   await other.goto('/configuracoes');
   await expect(other).toHaveURL(/\/entrar/);
   await otherContext.close();
+});
+
+test('desfazer uma conta recorrente paga por engano e excluí-la', async ({ page }) => {
+  const account = await newPerson(page);
+  await api(page, 'POST', '/recurring', { type: 'EXPENSE', description: 'Internet do teste', amount: 100, accountId: account.id, categoryId: null, paymentMethodId: null, startDate: today(), recurrence: { frequency: 'MONTHLY', interval: 1, weekdays: [], monthMode: 'DAY_OF_MONTH', monthDay: null, until: null }, notes: null });
+  await page.goto('/financas/transacoes');
+  await page.getByRole('button', { name: 'Pagar próxima' }).click();
+  await page.getByRole('button', { name: 'Mais ações de Internet do teste' }).click();
+  await page.getByRole('button', { name: 'Desfazer pagamento' }).click();
+  await page.getByRole('dialog', { name: 'Desfazer pagamento?' }).getByRole('button', { name: 'Desfazer pagamento' }).click();
+  await expect(page.getByText('Pagamento desfeito.')).toBeVisible();
+  const balance = async () => (await api<{ currentBalance: number }>(page, 'GET', `/accounts/${account.id}`)).currentBalance;
+  expect(await balance()).toBe(1000);
+
+  await page.getByRole('button', { name: 'Pagar próxima' }).click();
+  await expect.poll(balance).toBe(900);
+  await page.getByRole('button', { name: 'Excluir Internet do teste' }).click();
+  await page.getByRole('dialog', { name: 'Excluir obrigação?' }).getByRole('button', { name: 'Excluir' }).click();
+  await expect(page.getByText('Nenhuma obrigação recorrente.')).toBeVisible();
+});
+
+test('tocar num horário vazio do calendário abre a janela de criar', async ({ page, browser }) => {
+  await newPerson(page);
+  await page.goto('/agenda/calendario');
+  const slot = async (target: Page) => {
+    const lane = target.locator('.fc-timegrid-slot-lane[data-time="10:00:00"]');
+    const box = (await lane.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const first = await slot(page);
+  await page.mouse.click(first.x, first.y);
+  await expect(page.getByRole('dialog', { name: 'Criar no calendário' })).toBeVisible();
+
+  const phone = await browser.newContext({ baseURL: 'http://localhost:4173', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: await page.context().storageState() });
+  const small = await phone.newPage();
+  small.on('pageerror', (error) => { throw error; });
+  await small.goto('/agenda/calendario');
+  await small.getByRole('button', { name: 'Dia', exact: true }).click();
+  const second = await slot(small);
+  await small.touchscreen.tap(second.x, second.y);
+  await expect(small.getByRole('dialog', { name: 'Criar no calendário' })).toBeVisible();
+  await phone.close();
 });

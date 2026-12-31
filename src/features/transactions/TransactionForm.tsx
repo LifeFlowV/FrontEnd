@@ -63,6 +63,8 @@ export function TransactionForm({ initial, template, defaultType = 'EXPENSE', on
       tagIds: source?.tagIds ?? [],
     },
   });
+  const [moreOpen, setMoreOpen] = useState(!!initial);
+  const hasHiddenError = !!(errors.competenceDate || errors.settledDate || errors.paymentMethodId || errors.notes);
   const type = watch('type');
   const settled = watch('settled');
 
@@ -89,7 +91,7 @@ export function TransactionForm({ initial, template, defaultType = 'EXPENSE', on
   });
 
   if (lookups.accounts.length === 0) {
-    return <p className="muted">Cadastre uma conta antes de lançar movimentações (Finanças → Contas).</p>;
+    return <p className="muted">Adicione uma conta ou carteira antes de lançar movimentações (Finanças → Contas).</p>;
   }
 
   const paymentOptions = [{ value: '', label: 'Não informada' }, ...lookups.methods.filter((m) => m.kind !== 'CREDIT_CARD').map((m) => ({ value: m.id, label: m.name }))];
@@ -103,37 +105,34 @@ export function TransactionForm({ initial, template, defaultType = 'EXPENSE', on
         <label><input type="radio" value="EXPENSE" disabled={!!initial} {...register('type')} /> <span>Despesa</span></label>
         <label><input type="radio" value="INCOME" disabled={!!initial} {...register('type')} /> <span>Receita</span></label>
       </fieldset>
-      <Field label="Descrição" autoFocus error={errors.description?.message} {...register('description')} />
-      <div className="form-row">
-        <Field label="Valor (R$)" inputMode="decimal" error={errors.amount?.message} {...register('amount')} />
-        <Field label="Data de competência" type="date" error={errors.competenceDate?.message} {...register('competenceDate')} />
-      </div>
+      <Field label="Valor (R$)" inputMode="decimal" autoFocus error={errors.amount?.message} {...register('amount')} />
+      <Field label="Descrição" error={errors.description?.message} {...register('description')} />
+      <SelectField label="Categoria" options={categoryOpts} error={errors.categoryId?.message} {...register('categoryId')} />
       <SelectField label="Conta" options={lookups.accounts.map((a) => ({ value: a.id, label: a.name }))} error={errors.accountId?.message} {...register('accountId')} />
-      <div className="form-row">
-        <SelectField label="Categoria" options={categoryOpts} error={errors.categoryId?.message} {...register('categoryId')} />
-        <SelectField label="Forma de pagamento" options={paymentOptions} error={errors.paymentMethodId?.message} {...register('paymentMethodId')} />
-      </div>
       <fieldset className="segmented" disabled={editingSettled}>
         <legend>Situação</legend>
         <label><input type="radio" name="situacao" checked={settled} onChange={() => setValue('settled', true)} /><span>{type === 'INCOME' ? 'Já recebi' : 'Já paguei'}</span></label>
         <label><input type="radio" name="situacao" checked={!settled} onChange={() => setValue('settled', false)} /><span>{type === 'INCOME' ? 'Vou receber' : 'Vou pagar'}</span></label>
       </fieldset>
-      {settled ? (
-        <Field label={type === 'INCOME' ? 'Data do recebimento' : 'Data do pagamento'} type="date" max={todayISO()} error={errors.settledDate?.message} {...register('settledDate')} />
-      ) : (
-        <Field label="Vencimento" type="date" hint={type === 'INCOME' ? 'O saldo só muda quando você marcar como recebida.' : 'O saldo só muda quando você marcar como paga.'} {...register('dueDate')} />
-      )}
-      {lookups.tags.length > 0 && (
-        <fieldset className="picker">
-          <legend>Etiquetas</legend>
-          <div className="tag-checks">
-            {lookups.tags.map((t) => (
-              <label key={t.id} className="check"><input type="checkbox" value={t.id} {...register('tagIds')} /> {t.name}</label>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      <Field label="Observações (opcional)" error={errors.notes?.message} {...register('notes')} />
+      {!settled && <Field label="Vencimento" type="date" hint={type === 'INCOME' ? 'O saldo só muda quando você marcar como recebida.' : 'O saldo só muda quando você marcar como paga.'} {...register('dueDate')} />}
+      {/* Editando, tudo à vista; um erro aqui dentro também abre o bloco. */}
+      <details className="more-fields" open={moreOpen || hasHiddenError} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+        <summary>Mais detalhes <span className="muted small">data, forma de pagamento, observações</span></summary>
+        <Field label="Data de competência" type="date" hint="O dia a que o lançamento se refere." error={errors.competenceDate?.message} {...register('competenceDate')} />
+        {settled && <Field label={type === 'INCOME' ? 'Data do recebimento' : 'Data do pagamento'} type="date" max={todayISO()} error={errors.settledDate?.message} {...register('settledDate')} />}
+        <SelectField label="Forma de pagamento" options={paymentOptions} error={errors.paymentMethodId?.message} {...register('paymentMethodId')} />
+        {lookups.tags.length > 0 && (
+          <fieldset className="picker">
+            <legend>Etiquetas</legend>
+            <div className="tag-checks">
+              {lookups.tags.map((t) => (
+                <label key={t.id} className="check"><input type="checkbox" value={t.id} {...register('tagIds')} /> {t.name}</label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        <Field label="Observações (opcional)" error={errors.notes?.message} {...register('notes')} />
+      </details>
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={onCancel}>Cancelar</button>
         <button className="btn btn-primary" disabled={isSubmitting}>{isSubmitting ? 'Salvando…' : initial ? 'Salvar alterações' : 'Salvar'}</button>

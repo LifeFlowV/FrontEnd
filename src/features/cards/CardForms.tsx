@@ -34,7 +34,7 @@ export function CardForm({ initial, onSubmit, onCancel }: { initial?: CreditCard
       paymentAccountId: initial?.paymentAccountId ?? accounts[0]?.id ?? '', notes: initial?.notes ?? '',
     },
   });
-  if (accounts.length === 0) return <p className="muted">Cadastre uma conta antes (Finanças → Contas): é dela que sai o pagamento da fatura.</p>;
+  if (accounts.length === 0) return <p className="muted">Adicione uma conta ou carteira antes (Finanças → Contas): é dela que sai o pagamento da fatura.</p>;
 
   const submit = handleSubmit(async (d) => {
     setFormError(undefined);

@@ -40,7 +40,7 @@ function RecurringForm({ onSubmit, onCancel }: { onSubmit: (i: RecurringInput) =
         paymentMethodId: d.paymentMethodId || null, startDate: d.startDate, recurrence, notes: d.notes.trim() || null });
     } catch (e) { setFormError(applyApiError(e, setError, ['description', 'type', 'amount', 'accountId', 'categoryId', 'paymentMethodId', 'startDate', 'notes'])); }
   });
-  if (accounts.length === 0) return <p className="muted">Cadastre uma conta antes (Finanças → Contas).</p>;
+  if (accounts.length === 0) return <p className="muted">Adicione uma conta ou carteira antes (Finanças → Contas).</p>;
   return (
     <form onSubmit={submit} noValidate>
       {formError && <p className="form-error" role="alert">{formError}</p>}

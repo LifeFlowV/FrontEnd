@@ -41,7 +41,12 @@ export function LoginPage() {
         {state?.passwordReset && !formError && <p className="form-success" role="status">Senha redefinida. Entre com a nova senha.</p>}
         {formError && <p className="form-error" role="alert">{formError}</p>}
         {/* A mesma dica em toda recusa: assim não revela se há um cadastro esperando confirmação. */}
-        {refused && <p className="muted">Acabou de criar a conta? Antes, abra o link que enviamos ao seu e-mail.</p>}
+        {refused && (
+          <div className="form-notice" role="status">
+            <strong>Acabou de criar a conta?</strong> Antes de entrar, abra o link que enviamos ao seu e-mail (veja também o spam).
+            Não chegou? <Link to="/cadastro">Cadastre-se de novo</Link> para receber outro.
+          </div>
+        )}
         <Field label="E-mail" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <Field label="Senha" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
         <p className="auth-forgot"><Link to="/esqueci-senha">Esqueci minha senha</Link></p>
