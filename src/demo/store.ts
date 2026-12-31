@@ -12,6 +12,8 @@ export interface Tx extends Row {
   categoryId: string | null; paymentMethodId: string | null; notes: string | null; transferGroupId: string | null;
   reversalOfId: string | null; reversed: boolean; sourceType: 'DEBT_PAYMENT' | 'INVOICE_PAYMENT' | 'RECURRING' | null; tagIds: string[];
   importRef?: string; // linha do extrato importado
+  /** Só nos pagamentos gerados: o que desfazer se a pessoa marcou por engano. */
+  source?: { id: string; occurrence?: string; amount?: number; adjustment?: number };
 }
 export interface Goal extends Row { name: string; targetAmount: number; targetDate: string | null }
 export interface GoalEntry extends Row { goalId: string; amount: number; date: string; note: string | null }

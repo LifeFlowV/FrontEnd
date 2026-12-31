@@ -1,5 +1,5 @@
 import {
-  AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, CheckCircle2, Clock, Copy, Download, FileUp, Pencil, Plus, Trash2, Undo2, Wallet,
+  AlertTriangle, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Ban, CheckCircle2, Clock, Copy, Download, FileUp, MoreHorizontal, Pencil, Plus, Trash2, Undo2, Wallet,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -25,7 +25,7 @@ import { serializeCsv } from '../utils/csv';
 type Dialogs =
   | { kind: 'form'; tx?: Transaction; template?: Transaction; type?: 'INCOME' | 'EXPENSE' }
   | { kind: 'transfer' }
-  | { kind: 'settle' | 'reverse' | 'cancel' | 'delete'; tx: Transaction }
+  | { kind: 'actions' | 'settle' | 'reverse' | 'undo' | 'cancel' | 'delete'; tx: Transaction }
   | null;
 
 const statusLabel: Record<TransactionStatus, string> = { PLANNED: 'Planejada', SETTLED: 'Liquidada', CANCELED: 'Cancelada' };
@@ -33,8 +33,23 @@ const statusLabel: Record<TransactionStatus, string> = { PLANNED: 'Planejada', S
 const statusText = (t: Transaction) => (t.status === 'SETTLED' ? (isCredit(t.type) ? 'Recebida' : 'Paga') : statusLabel[t.status]);
 const typeLabel: Record<TransactionType, string> = { INCOME: 'Receita', EXPENSE: 'Despesa', TRANSFER_IN: 'Transferência recebida', TRANSFER_OUT: 'Transferência enviada' };
 const isCredit = (t: TransactionType) => t === 'INCOME' || t === 'TRANSFER_IN';
+const settledWord = (t: Transaction) => (t.type === 'INCOME' ? 'recebida' : 'paga');
+/** O que volta a ficar em aberto quando um pagamento gerado é desfeito. */
+const reopened = { DEBT_PAYMENT: 'a parcela da dívida', INVOICE_PAYMENT: 'a fatura do cartão', RECURRING: 'a conta recorrente' };
 /** Só o que a pessoa lançou à mão: transferências, pagamentos gerados e estornos têm tela ou regra próprias. */
 const canRepeat = (t: Transaction) => (t.type === 'INCOME' || t.type === 'EXPENSE') && !t.sourceType && !t.reversalOfId;
+const canSettle = (t: Transaction) => t.editable && t.status === 'PLANNED';
+const canReverse = (t: Transaction) => t.status === 'SETTLED' && !t.reversed && !t.reversalOfId;
+/** O que aparece no menu "⋯" de cada linha, com o nome escrito. */
+const menuActions = (t: Transaction) => [
+  ...(t.editable ? [{ kind: 'form' as const, label: 'Editar', icon: Pencil }] : []),
+  ...(canRepeat(t) ? [{ kind: 'repeat' as const, label: 'Repetir este lançamento', icon: Copy }] : []),
+  ...(canReverse(t) ? [t.sourceType
+    ? { kind: 'undo' as const, label: 'Desfazer pagamento', icon: Undo2 }
+    : { kind: 'reverse' as const, label: 'Estornar', icon: Undo2 }] : []),
+  ...(canSettle(t) ? [{ kind: 'cancel' as const, label: 'Cancelar lançamento', icon: Ban }] : []),
+  ...(t.editable && t.status !== 'SETTLED' ? [{ kind: 'delete' as const, label: 'Excluir', icon: Trash2 }] : []),
+];
 
 export function TransactionsPage() {
   const [params] = useSearchParams();
@@ -229,12 +244,8 @@ export function TransactionsPage() {
                       </td>
                       <td className="c-actions">
                         <div className="row-actions">
-                          {t.editable && <button className="icon-btn" aria-label={`Editar ${t.description}`} title="Editar" onClick={() => setDialog({ kind: 'form', tx: t })}><Pencil size={16} /></button>}
-                          {canRepeat(t) && <button className="icon-btn" aria-label={`Repetir ${t.description}`} title="Repetir este lançamento" onClick={() => setDialog({ kind: 'form', template: t })}><Copy size={16} /></button>}
-                          {t.editable && t.status === 'PLANNED' && <button className="icon-btn" aria-label={`Liquidar ${t.description}`} title="Marcar como paga/recebida" onClick={() => setDialog({ kind: 'settle', tx: t })}><CheckCircle2 size={16} /></button>}
-                          {t.editable && t.status === 'PLANNED' && <button className="icon-btn" aria-label={`Cancelar ${t.description}`} title="Cancelar" onClick={() => setDialog({ kind: 'cancel', tx: t })}><Ban size={16} /></button>}
-                          {t.status === 'SETTLED' && !t.reversed && !t.reversalOfId && !t.sourceType && <button className="icon-btn" aria-label={`Estornar ${t.description}`} title="Estornar" onClick={() => setDialog({ kind: 'reverse', tx: t })}><Undo2 size={16} /></button>}
-                          {t.editable && t.status !== 'SETTLED' && <button className="icon-btn" aria-label={`Excluir ${t.description}`} title="Excluir" onClick={() => setDialog({ kind: 'delete', tx: t })}><Trash2 size={16} /></button>}
+                          {canSettle(t) && <button type="button" className="btn btn-sm" aria-label={`Marcar como ${settledWord(t)}: ${t.description}`} onClick={() => setDialog({ kind: 'settle', tx: t })}><CheckCircle2 size={15} aria-hidden="true" /> Marcar como {settledWord(t)}</button>}
+                          {menuActions(t).length > 0 && <button type="button" className="icon-btn" aria-haspopup="dialog" aria-label={`Mais ações de ${t.description}`} title="Mais ações" onClick={() => setDialog({ kind: 'actions', tx: t })}><MoreHorizontal size={18} aria-hidden="true" /></button>}
                         </div>
                       </td>
                     </tr>
@@ -259,7 +270,22 @@ export function TransactionsPage() {
       <Dialog open={dialog?.kind === 'transfer'} onClose={() => setDialog(null)} title="Transferir entre contas">
         {dialog?.kind === 'transfer' && <TransferForm onCancel={() => setDialog(null)} onSubmit={async (input) => { await m.transfer.mutateAsync(input); toast.success('Transferência realizada.'); setDialog(null); }} />}
       </Dialog>
-      <DateDialog open={dialog?.kind === 'settle'} title="Marcar como liquidada" message={<>Informe quando <strong>{selected?.description}</strong> foi {selected?.type === 'INCOME' ? 'recebida' : 'paga'}. O saldo da conta será atualizado.</>} dateLabel="Data da liquidação" confirmLabel="Liquidar" busy={m.settle.isPending} onCancel={() => setDialog(null)} onConfirm={(date) => selected && void run(() => m.settle.mutateAsync({ id: selected.id, date }), 'Transação liquidada.')} />
+      <Dialog open={dialog?.kind === 'actions'} onClose={() => setDialog(null)} title={selected?.description ?? ''}>
+        {dialog?.kind === 'actions' && (
+          <>
+            <p className="muted">{formatDate(dialog.tx.competenceDate)} · {formatBRL(dialog.tx.amount)} · {statusText(dialog.tx)}</p>
+            <div className="action-list">
+              {menuActions(dialog.tx).map(({ kind, label, icon: Icon }) => (
+                <button key={kind} type="button" className={kind === 'delete' ? 'btn neg' : 'btn'} onClick={() => setDialog(
+                  kind === 'form' ? { kind: 'form', tx: dialog.tx } : kind === 'repeat' ? { kind: 'form', template: dialog.tx } : { kind, tx: dialog.tx },
+                )}><Icon size={17} aria-hidden="true" /> {label}</button>
+              ))}
+            </div>
+          </>
+        )}
+      </Dialog>
+      <DateDialog open={dialog?.kind === 'settle'} title={`Marcar como ${selected ? settledWord(selected) : 'paga'}`} message={<>Informe quando <strong>{selected?.description}</strong> foi {selected ? settledWord(selected) : 'paga'}. O saldo da conta será atualizado.</>} dateLabel={selected?.type === 'INCOME' ? 'Data do recebimento' : 'Data do pagamento'} confirmLabel="Confirmar" busy={m.settle.isPending} onCancel={() => setDialog(null)} onConfirm={(date) => selected && void run(() => m.settle.mutateAsync({ id: selected.id, date }), `Marcada como ${settledWord(selected)}.`)} />
+      <ConfirmDialog open={dialog?.kind === 'undo'} title="Desfazer pagamento?" message={<><strong>{selected?.description}</strong> ({formatBRL(selected?.amount ?? 0)}): {selected?.sourceType ? reopened[selected.sourceType] : 'a obrigação'} volta a ficar em aberto e o saldo da conta volta ao que era. O lançamento continua no histórico, marcado como estornado.</>} confirmLabel="Desfazer pagamento" busy={m.reverse.isPending} onCancel={() => setDialog(null)} onConfirm={() => selected && void run(() => m.reverse.mutateAsync({ id: selected.id, date: null }), 'Pagamento desfeito.')} />
       <DateDialog open={dialog?.kind === 'reverse'} title="Estornar transação" message={<>Será criada uma contrapartida que desfaz o efeito de <strong>{selected?.description}</strong> no saldo. O histórico é mantido e a operação não pode ser desfeita.</>} dateLabel="Data do estorno" confirmLabel="Estornar" min={selected?.settledDate ?? undefined} busy={m.reverse.isPending} onCancel={() => setDialog(null)} onConfirm={(date) => selected && void run(() => m.reverse.mutateAsync({ id: selected.id, date }), 'Transação estornada.')} />
       <ConfirmDialog open={dialog?.kind === 'cancel'} title="Cancelar transação?" message={<>A transação planejada <strong>{selected?.description}</strong> será marcada como cancelada.</>} confirmLabel="Cancelar transação" busy={m.cancel.isPending} onCancel={() => setDialog(null)} onConfirm={() => selected && void run(() => m.cancel.mutateAsync(selected.id), 'Transação cancelada.')} />
       <ConfirmDialog open={dialog?.kind === 'delete'} title="Excluir transação?" message={<>A transação <strong>{selected?.description}</strong> será excluída definitivamente.</>} confirmLabel="Excluir" destructive busy={m.remove.isPending} onCancel={() => setDialog(null)} onConfirm={() => selected && void run(() => m.remove.mutateAsync(selected.id), 'Transação excluída.')} />

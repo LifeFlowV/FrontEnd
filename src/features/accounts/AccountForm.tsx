@@ -11,7 +11,10 @@ const schema = z.object({
   name: z.string().trim().min(1, 'Informe o nome da conta.').max(80, 'O nome deve ter no máximo 80 caracteres.'),
   type: z.enum(accountTypes),
   institution: z.string().trim().max(80, 'A instituição deve ter no máximo 80 caracteres.'),
-  openingBalance: z.string().refine((v) => parseBRL(v) !== null, 'Valor inválido. Use vírgula para os centavos. Ex.: 1.234,56'),
+  openingBalance: z.string().superRefine((v, ctx) => {
+    if (!v.trim()) ctx.addIssue({ code: 'custom', message: 'Informe quanto há nela. Se não tiver nada, digite 0.' });
+    else if (parseBRL(v) === null) ctx.addIssue({ code: 'custom', message: 'Valor inválido. Use vírgula para os centavos. Ex.: 1.234,56' });
+  }),
   openingDate: z.string().min(1, 'Informe a data do saldo inicial.'),
 });
 type FormData = z.infer<typeof schema>;
@@ -32,7 +35,8 @@ export function AccountForm({ initial, onSubmit, onCancel }: Props) {
       name: initial?.name ?? '',
       type: initial?.type ?? 'CHECKING',
       institution: initial?.institution ?? '',
-      openingBalance: formatDecimal(initial?.openingBalance ?? 0),
+      // Conta nova começa vazia: um 0,00 pronto faz o primeiro gasto virar saldo negativo.
+      openingBalance: initial ? formatDecimal(initial.openingBalance) : '',
       openingDate: initial?.openingDate ?? todayISO(),
     },
   });
@@ -59,12 +63,12 @@ export function AccountForm({ initial, onSubmit, onCancel }: Props) {
       <SelectField label="Tipo" options={typeOptions} error={errors.type?.message} {...register('type')} />
       <Field label="Instituição financeira (opcional)" error={errors.institution?.message} {...register('institution')} />
       <div className="form-row">
-        <Field label="Saldo inicial (R$)" inputMode="decimal" hint="Pode ser negativo. Ex.: 1.234,56" error={errors.openingBalance?.message} {...register('openingBalance')} />
-        <Field label="Data do saldo inicial" type="date" error={errors.openingDate?.message} {...register('openingDate')} />
+        <Field label={initial ? 'Saldo inicial (R$)' : 'Quanto tem nela hoje? (R$)'} inputMode="decimal" hint="Pode ser negativo. Ex.: 1.234,56" error={errors.openingBalance?.message} {...register('openingBalance')} />
+        <Field label={initial ? 'Data do saldo inicial' : 'Data desse valor'} type="date" hint={initial ? 'O saldo soma o que foi pago a partir desta data.' : undefined} error={errors.openingDate?.message} {...register('openingDate')} />
       </div>
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={onCancel}>Cancelar</button>
-        <button className="btn btn-primary" disabled={isSubmitting}>{isSubmitting ? 'Salvando…' : initial ? 'Salvar alterações' : 'Criar conta'}</button>
+        <button className="btn btn-primary" disabled={isSubmitting}>{isSubmitting ? 'Salvando…' : initial ? 'Salvar alterações' : 'Adicionar'}</button>
       </div>
     </form>
   );

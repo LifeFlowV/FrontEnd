@@ -292,3 +292,10 @@ input[type='checkbox']:where(:not(:checked)) { appearance: none; -webkit-appeara
 
 /* Computador: sino ao lado da marca, no menu lateral */
 .side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.form-notice { background: var(--surface-2); border: 1px solid var(--line); border-left: 4px solid var(--accent); color: var(--text); padding: 10px 12px; border-radius: var(--radius-sm); }
+.more-fields { margin: 4px 0 8px; }
+.more-fields > summary { cursor: pointer; min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
+.more-fields > summary::before { content: '▸'; color: var(--muted); }
+.more-fields[open] > summary::before { content: '▾'; }
+.tour-pill { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
+@media (max-width: 960px) { .tour-pill { bottom: calc(var(--tab-h) + var(--safe-b) + 20px); } }

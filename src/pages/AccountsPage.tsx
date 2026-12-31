@@ -50,7 +50,7 @@ export function AccountsPage() {
           <h1>Contas</h1>
           <p className="muted">Onde seu dinheiro está. O saldo atual considera o saldo inicial e as movimentações já liquidadas; o previsto inclui o que está planejado até o fim do mês.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setForm({ mode: 'create' })}><Plus size={18} aria-hidden="true" /> Nova conta</button>
+        <button className="btn btn-primary" onClick={() => setForm({ mode: 'create' })}><Plus size={18} aria-hidden="true" /> Adicionar conta ou carteira</button>
       </header>
 
       <div className="toolbar">
@@ -65,9 +65,9 @@ export function AccountsPage() {
         <InlineError message="Não foi possível carregar as contas." onRetry={() => void query.refetch()} />
       ) : accounts.length === 0 ? (
         <div className="card">
-          <EmptyState icon={<Landmark size={22} />} title={showArchived ? 'Nenhuma conta' : 'Você ainda não tem contas'}>
-            <p className="muted">Cadastre sua conta corrente, poupança ou carteira para começar a organizar suas finanças.</p>
-            <button className="btn btn-primary" onClick={() => setForm({ mode: 'create' })}><Plus size={18} aria-hidden="true" /> Criar primeira conta</button>
+          <EmptyState icon={<Landmark size={22} />} title={showArchived ? 'Nenhuma conta' : 'Nenhuma conta ou carteira ainda'}>
+            <p className="muted">Adicione sua conta corrente, poupança ou carteira e diga quanto há nela hoje.</p>
+            <button className="btn btn-primary" onClick={() => setForm({ mode: 'create' })}><Plus size={18} aria-hidden="true" /> Adicionar a primeira</button>
           </EmptyState>
         </div>
       ) : (
@@ -100,7 +100,7 @@ export function AccountsPage() {
         </ul>
       )}
 
-      <Dialog open={form !== null} onClose={() => setForm(null)} title={form?.mode === 'edit' ? 'Editar conta' : 'Nova conta'}>
+      <Dialog open={form !== null} onClose={() => setForm(null)} title={form?.mode === 'edit' ? 'Editar conta' : 'Nova conta ou carteira'}>
         {form && <AccountForm initial={form.mode === 'edit' ? form.account : undefined} onSubmit={save} onCancel={() => setForm(null)} />}
       </Dialog>
 

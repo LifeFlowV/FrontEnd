@@ -1,7 +1,7 @@
 import type { DateSelectArg, DatesSetArg, EventClickArg, EventContentArg, EventDropArg, EventInput as FcEventInput } from '@fullcalendar/core';
 import ptBrLocale from '@fullcalendar/core/locales/pt-br';
 import dayGridPlugin from '@fullcalendar/daygrid';
-import interactionPlugin, { type EventResizeDoneArg } from '@fullcalendar/interaction';
+import interactionPlugin, { type DateClickArg, type EventResizeDoneArg } from '@fullcalendar/interaction';
 import listPlugin from '@fullcalendar/list';
 import FullCalendar from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -122,7 +122,9 @@ export function CalendarPage() {
   };
 
   const eventContent = (arg: EventContentArg) => {
-    const item = arg.event.extendedProps.item as CalendarItem;
+    const item = arg.event.extendedProps.item as CalendarItem | undefined;
+    // O retângulo que acompanha a seleção de um horário vazio não é um item: usa o desenho padrão.
+    if (!item) return true;
     return (
       <div className="fc-item" title={`${itemTypeLabels[item.type]}: ${item.title}`}>
         {item.type === 'TASK' && (
@@ -167,6 +169,13 @@ export function CalendarPage() {
     const date = toISODate(arg.start);
     setDlg({ kind: 'create', date, allDay: arg.allDay, start: arg.allDay ? undefined : hhmm(arg.start), end: arg.allDay ? undefined : hhmm(arg.end) });
     calendarRef.current?.getApi().unselect();
+  };
+
+  // No toque, um toque curto não vira seleção; este abre a mesma janela. Se a seleção já abriu, ela fica.
+  const onDateClick = (arg: DateClickArg) => {
+    const date = toISODate(arg.date);
+    const end = new Date(arg.date.getTime() + 30 * 60 * 1000);
+    setDlg((current) => current ?? { kind: 'create', date, allDay: arg.allDay, start: arg.allDay ? undefined : hhmm(arg.date), end: arg.allDay ? undefined : hhmm(end) });
   };
 
   const saveTask = async (input: TaskInput) => {
@@ -215,7 +224,7 @@ export function CalendarPage() {
           buttonText={{ today: 'Hoje', month: 'Mês', week: 'Semana', day: 'Dia', list: 'Lista' }}
           noEventsContent="Nada marcado neste período."
           eventInteractive nowIndicator selectable selectMirror editable eventDurationEditable eventStartEditable scrollTime={SCROLL_TIME} slotDuration="00:30:00"
-          events={events} eventContent={eventContent} datesSet={onDatesSet} select={onSelect}
+          events={events} eventContent={eventContent} datesSet={onDatesSet} select={onSelect} dateClick={onDateClick}
           eventClick={(arg: EventClickArg) => setDlg({ kind: 'detail', item: arg.event.extendedProps.item as CalendarItem })}
           eventDrop={(info) => void reschedule(info)} eventResize={(info) => void reschedule(info)}
         />

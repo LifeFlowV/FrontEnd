@@ -72,7 +72,7 @@ export function DashboardPage() {
       {dash.isLoading ? <InlineLoading label="Calculando seus números…" /> : dash.isError || !d ? <InlineError message="Não foi possível carregar o início. Tente novamente." onRetry={() => void dash.refetch()} /> : (
         <>
           {starting && <GettingStarted steps={[
-            { done: hasAccount, title: 'Cadastre uma conta', text: 'Banco, poupança ou dinheiro na carteira.', to: '/financas/contas', action: 'Criar conta' },
+            { done: hasAccount, title: 'Adicione uma conta ou carteira', text: 'Banco, poupança ou dinheiro, e quanto há nela hoje.', to: '/financas/contas', action: 'Adicionar' },
             { done: hasMovement, title: 'Registre uma receita ou despesa', text: 'O botão Novo faz isso de qualquer tela.', to: '/financas/transacoes', action: 'Registrar' },
             { done: hasPlan, title: 'Planeje o custo de um evento', text: 'Saiba quanto guardar antes da data.', to: '/agenda/custos', action: 'Planejar' },
             { done: (budgets.data?.length ?? 0) > 0, title: 'Defina um limite de gasto', text: 'Receba um aviso antes de passar do ponto.', to: '/financas/orcamentos', action: 'Definir' },

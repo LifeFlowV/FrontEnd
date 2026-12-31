@@ -114,7 +114,8 @@ export function usePaymentMethodMutations() {
 
 // ---------- Fase 4: cartões e dívidas ----------
 
-export const useCards = () => useQuery({ queryKey: ['cards', 'list'], queryFn: () => cardService.list(false) });
+export const useCards = (includeInactive = false) =>
+  useQuery({ queryKey: ['cards', 'list', { includeInactive }], queryFn: () => cardService.list(includeInactive) });
 export const useCardPurchases = (cardId: string | null) =>
   useQuery({ queryKey: ['cards', 'purchases', cardId], queryFn: () => cardService.purchases(cardId!), enabled: !!cardId });
 export const useCardInvoices = (cardId: string | null) =>

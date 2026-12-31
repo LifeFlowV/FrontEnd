@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { MessageSquare, Plus } from 'lucide-react';
+import { MessageSquare, Plus, X } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { FeedbackDialog } from '../features/feedback/FeedbackDialog';
 import { QuickAdd } from '../features/quickAdd/QuickAdd';
@@ -23,6 +23,8 @@ export function AppLayout() {
   useGoogleAutoSync();
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
+  // "Abrir esta área" tira a janela da frente; um atalho traz de volta no mesmo passo.
+  const [tutorialPaused, setTutorialPaused] = useState(false);
   const tutorialKey = user ? `lifeflow:tutorial-completed:${user.id}` : undefined;
   const navState = location.state as { startTutorial?: boolean; forceTutorial?: boolean } | null;
   const tour = [
@@ -36,11 +38,23 @@ export function AppLayout() {
   useEffect(() => {
     if (navState?.startTutorial && tutorialKey && (navState.forceTutorial || !localStorage.getItem(tutorialKey))) {
       setTutorialStep(0);
+      setTutorialPaused(false);
       setTutorialOpen(true);
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location.pathname, navState, navigate, tutorialKey]);
+  const openArea = () => {
+    setTutorialOpen(false);
+    setTutorialPaused(true);
+    navigate(tour[tutorialStep].to);
+  };
+  const resumeTutorial = () => {
+    setTutorialPaused(false);
+    if (tutorialStep < tour.length - 1) setTutorialStep(tutorialStep + 1);
+    setTutorialOpen(true);
+  };
   const closeTutorial = () => {
+    setTutorialPaused(false);
     setTutorialOpen(false);
     if (tutorialKey) localStorage.setItem(tutorialKey, 'true');
   };
@@ -114,6 +128,13 @@ export function AppLayout() {
         {[agenda, reports].map((e) => <Tab key={e.key} entry={e} pathname={pathname} />)}
       </nav>
 
+      {tutorialPaused && (
+        <div className="tour-pill" role="region" aria-label="Tutorial em pausa">
+          <button type="button" className="btn btn-primary btn-sm" onClick={resumeTutorial}>{tutorialStep < tour.length - 1 ? `Continuar tutorial (${tutorialStep + 2} de ${tour.length})` : 'Voltar ao tutorial'}</button>
+          <button type="button" className="icon-btn" aria-label="Encerrar tutorial" title="Encerrar tutorial" onClick={closeTutorial}><X size={18} aria-hidden="true" /></button>
+        </div>
+      )}
+
       <QuickAdd open={adding} onClose={() => setAdding(false)} />
       <FeedbackDialog open={giving} onClose={() => setGiving(false)} />
       <Dialog open={tutorialOpen} onClose={closeTutorial} title="Primeiros passos no Cronograna">
@@ -124,7 +145,7 @@ export function AppLayout() {
         <h3 className="tutorial-step-title">{tour[tutorialStep].title}</h3>
         <p>{tour[tutorialStep].text}</p>
         <div className="tutorial-tour-actions">
-          <button type="button" className="btn" onClick={() => navigate(tour[tutorialStep].to)}>Abrir esta área</button>
+          <button type="button" className="btn" onClick={openArea}>Abrir esta área</button>
           <div className="dialog-actions">
             <button type="button" className="btn" onClick={closeTutorial}>Pular tutorial</button>
             {tutorialStep > 0 && <button type="button" className="btn" onClick={() => setTutorialStep((step) => step - 1)}>Voltar</button>}

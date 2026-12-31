@@ -43,7 +43,7 @@ export function ExpenseForm({ item, onSubmit, onCard, onCancel }: {
       if (purchaseId) return run(() => onCard({ purchaseId }));
     }
     const value = parseBRL(amount);
-    if (mode !== 'card' && !chosen) return setError('Cadastre uma conta antes de registrar a despesa.');
+    if (mode !== 'card' && !chosen) return setError('Adicione uma conta ou carteira antes de registrar a despesa.');
     if (value === null || value <= 0) return setError('Informe um valor válido, por exemplo 120,00.');
     if (!date) return setError('Informe a data.');
     if (mode === 'card') {

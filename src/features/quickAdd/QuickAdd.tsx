@@ -84,5 +84,5 @@ function QuickForm({ kind, done, back }: { kind: Kind; done: () => void; back: (
 }
 
 function NeedsAccount({ done }: { done: () => void }) {
-  return <p className="muted">Cadastre uma conta antes de lançar movimentações. <Link to="/financas/contas" onClick={done}>Criar conta</Link></p>;
+  return <p className="muted">Adicione uma conta ou carteira antes de lançar movimentações. <Link to="/financas/contas" onClick={done}>Adicionar conta ou carteira</Link></p>;
 }
